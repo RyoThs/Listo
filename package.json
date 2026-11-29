@@ -1,7 +1,7 @@
 {
   "name": "listo",
   "private": true,
-  "version": "0.16.4",
+  "version": "0.16.5",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -34,5 +34,10 @@
     "vite": "6.4.6",
     "vite-plugin-pwa": "1.0.0",
     "vitest": "4.1.12"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "14.0.6"
+    }
   }
 }
