@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   lastWeeks, totalOf, fromFirestore, signIn, refreshSession, readWeeks, isExpired, SESSION_KEY,
-  loadSession, saveSession, clearSession, tapCounter,
+  loadSession, saveSession, clearSession, tapCounter, refreshedLabel,
 } from '../src/lib/counterAdmin';
 
 // Écran « Compteur » réservé à Yoann (comme Fluxe Suivi) : connexion Firebase par e-mail,
@@ -69,6 +69,7 @@ describe('lecture des 8 semaines', () => {
     const weeks = await readWeeks(cfg, 'jeton', ['2026-11-16', '2026-11-23'], f);
     expect(f.mock.calls[1][0]).toBe('https://firestore.googleapis.com/v1/projects/listo-test/databases/(default)/documents/compteur/2026-11-23');
     expect(f.mock.calls[1][1].headers).toEqual({ Authorization: 'Bearer jeton' });
+    expect(f.mock.calls[1][1].cache).toBe('no-store'); // « Actualiser » = toujours les chiffres du serveur, jamais une copie gardée
     expect(weeks).toEqual([
       { week: '2026-11-16', ios: 0, android: 0, autre: 0, nouveaux: 0, installes: 0 },
       { week: '2026-11-23', ios: 5, android: 0, autre: 0, nouveaux: 2, installes: 0 },
@@ -78,6 +79,11 @@ describe('lecture des 8 semaines', () => {
   it('compte sans droit (pas dans admins) : message clair', async () => {
     const f = mk(async () => json({ error: { status: 'PERMISSION_DENIED' } }, 403));
     await expect(readWeeks(cfg, 'jeton', ['2026-11-23'], f)).rejects.toThrow('Ce compte n’a pas accès au compteur');
+  });
+
+  it('pas de réseau : message en français, pas « Failed to fetch »', async () => {
+    const f = mk(async () => { throw new TypeError('Failed to fetch'); });
+    await expect(readWeeks(cfg, 'jeton', ['2026-11-23'], f)).rejects.toThrow('Lecture impossible (réseau ?)');
   });
 });
 
@@ -108,5 +114,12 @@ describe('entrée cachée : 5 touchers rapides sur le numéro de version', () =>
     expect(tap(1500)).toBe(false); // on repart de zéro
     const lent = tapCounter(5, 3000);
     expect([0, 1000, 2000, 3000, 4000].map((t) => lent(t)).some(Boolean)).toBe(false);
+  });
+});
+
+describe('bouton « Actualiser »', () => {
+  it('heure de mise à jour avec les secondes : on voit que ça a marché même si les chiffres sont pareils', () => {
+    expect(refreshedLabel(new Date(2026, 10, 29, 9, 5, 7))).toBe('Mis à jour à 09:05:07');
+    expect(refreshedLabel(new Date(2026, 10, 29, 18, 42, 30))).toBe('Mis à jour à 18:42:30');
   });
 });
