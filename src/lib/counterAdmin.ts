@@ -27,17 +27,26 @@ export function fromFirestore(doc: unknown): CounterTotal {
   return cleanTotal(Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v?.integerValue])));
 }
 
+const NETWORK_ERROR = 'Lecture impossible (réseau ?)';
+
 export async function readWeeks(cfg: CounterConfig, idToken: string, weeks: string[], f: Fetch): Promise<WeekTotal[]> {
   const base = `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/compteur/`;
   const out: WeekTotal[] = [];
   for (const week of weeks) {
-    const res = await f(base + week, { headers: { Authorization: `Bearer ${idToken}` }, signal: AbortSignal.timeout(10000) });
+    const res = await f(base + week, { headers: { Authorization: `Bearer ${idToken}` }, cache: 'no-store', signal: AbortSignal.timeout(10000) })
+      .catch(() => { throw new Error(NETWORK_ERROR); }); // pas de réseau ou serveur trop lent
     if (res.status === 404) { out.push({ week, ...cleanTotal(null) }); continue; }
     if (res.status === 401 || res.status === 403) throw new Error('Ce compte n’a pas accès au compteur');
-    if (!res.ok) throw new Error('Lecture impossible (réseau ?)');
+    if (!res.ok) throw new Error(NETWORK_ERROR);
     out.push({ week, ...fromFirestore(await res.json()) });
   }
   return out;
+}
+
+/** Ligne sous le bouton « Actualiser » : avec les secondes, elle change à chaque appui réussi. */
+export function refreshedLabel(d: Date): string {
+  const p2 = (n: number) => String(n).padStart(2, '0');
+  return `Mis à jour à ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
 }
 
 export const loadSession = (st: Store) => readSession(st, SESSION_KEY);

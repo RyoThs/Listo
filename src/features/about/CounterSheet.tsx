@@ -4,7 +4,7 @@ import { Field } from '../../components/ui/Field';
 import { Button } from '../../components/ui/Button';
 import { COUNTER_FIREBASE, counterConfig } from '../../lib/counterConfig';
 import {
-  clearSession, isExpired, lastWeeks, loadSession, readWeeks, refreshSession, saveSession, signIn, totalOf,
+  clearSession, isExpired, lastWeeks, loadSession, readWeeks, refreshedLabel, refreshSession, saveSession, signIn, totalOf,
   type AdminSession, type WeekTotal,
 } from '../../lib/counterAdmin';
 
@@ -91,16 +91,22 @@ function CounterPanel({ onSessionChange }: { onSessionChange: (connected: boolea
   const [session, setSession] = useState<AdminSession | null>(() => loadSession(localStorage));
   const [weeks, setWeeks] = useState<WeekTotal[] | null>(null);
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
 
+  // « Actualiser » montre toujours un signe : bouton « Actualisation… » pendant la lecture, puis l'heure (secondes comprises).
   const load = useCallback(async (s: AdminSession) => {
     if (!CFG) return;
-    setError('');
+    setError(''); setBusy(true);
     try {
       let cur = s;
       if (isExpired(cur)) { cur = await refreshSession(CFG, cur, doFetch); saveSession(localStorage, cur); setSession(cur); }
       setWeeks(await readWeeks(CFG, cur.idToken, lastWeeks(8), doFetch));
+      setUpdatedAt(new Date());
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Lecture impossible');
+    } finally {
+      setBusy(false);
     }
   }, []);
 
@@ -115,9 +121,10 @@ function CounterPanel({ onSessionChange }: { onSessionChange: (connected: boolea
       {!weeks && !error && <p className="text-sm text-muted">Chargement…</p>}
       {weeks && <Stats weeks={weeks} />}
       <div className="flex gap-2 pb-2">
-        <Button variant="outline" className="flex-1" onClick={() => void load(session)}>Actualiser</Button>
+        <Button variant="outline" className="flex-1" disabled={busy} onClick={() => void load(session)}>{busy ? 'Actualisation…' : 'Actualiser'}</Button>
         <Button variant="danger-ghost" className="flex-1" onClick={logout}>Se déconnecter</Button>
       </div>
+      {updatedAt && !busy && <p role="status" className="text-center text-xs text-muted">{refreshedLabel(updatedAt)}</p>}
       <p className="pb-2 text-center text-xs text-muted">Connecté : {session.email}</p>
     </div>
   );
