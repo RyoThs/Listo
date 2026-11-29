@@ -34,10 +34,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - name: Télécharger l'émulateur Firestore (version figée, empreinte vérifiée)
-        run: |
-          mkdir -p ~/.cache/firebase/emulators
-          curl -fsSL -o ~/.cache/firebase/emulators/cloud-firestore-emulator-v1.22.0.jar https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v1.22.0.jar
-          echo "9b6498b7f62714d67f48f59b3818883cd682dbcd46b9f59511de81c97bb5166c  $HOME/.cache/firebase/emulators/cloud-firestore-emulator-v1.22.0.jar" | sha256sum -c -
+        run: bash tests/regles/telecharger-emulateur.sh
       - run: npm ci
       - run: npm run test:regles
 
