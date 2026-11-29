@@ -39,6 +39,7 @@ Réponds en français simple. Code complet d'abord, puis explications sans jargo
 - Pour les écrans : la logique va dans `src/lib/` ou `src/db/` (testable d'abord) ; l'écran se vérifie ensuite avec Playwright.
 
 ## Avant chaque envoi
+- Ajouter ou mettre à jour un paquet : `npm install <paquet> --legacy-peer-deps --save-exact` (npm 10 plante sinon avec vitest 4, erreur « edgesOut ») ; vérifier ensuite que `npm ci` marche (c'est ce que fait GitHub).
 - `npm test` (Vitest) et `npm run build` doivent passer.
 - Nouvelle fonctionnalité = nouveaux tests dans `tests/`.
 - ⚠️ La fausse base des tests (fake-indexeddb) n'annule PAS une transaction ratée : le « tout ou rien » se vérifie dans le vrai navigateur (Playwright).
