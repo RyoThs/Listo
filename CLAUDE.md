@@ -41,6 +41,7 @@ Réponds en français simple. Code complet d'abord, puis explications sans jargo
 ## Avant chaque envoi
 - Ajouter ou mettre à jour un paquet : `npm install <paquet> --legacy-peer-deps --save-exact` (npm 10 plante sinon avec vitest 4, erreur « edgesOut ») ; vérifier ensuite que `npm ci` marche (c'est ce que fait GitHub).
 - `npm test` (Vitest) et `npm run build` doivent passer.
+- **Règles Firestore attaquées pour de vrai** : `npm run test:regles` (Java 21 + émulateur `cloud-firestore-emulator-v1.22.0.jar` dans `~/.cache/firebase/emulators/`, voir `tests/regles/lancer.mjs`). Toute modification de `firestore.rules` = de nouvelles attaques dans `tests/regles/attaques-regles.cjs`. GitHub les lance avant chaque publication (tâche « regles »).
 - Nouvelle fonctionnalité = nouveaux tests dans `tests/`.
 - ⚠️ La fausse base des tests (fake-indexeddb) n'annule PAS une transaction ratée : le « tout ou rien » se vérifie dans le vrai navigateur (Playwright).
 - Vérifier sur téléphones simulés (Playwright : iPhone et Pixel), y compris en **cassant volontairement** une donnée pour voir que seule la zone concernée affiche « … n'a pas pu s'afficher ».
@@ -55,5 +56,5 @@ Aucune demande de fusion n'est envoyée ni fusionnée sans ce contrôle (skill `
 4. **Données extérieures nouvelles** (saisie, fichier, lien, réseau, cloud) : validées, clés `__proto__` / `constructor` / `prototype` bloquées, **et un test d'attaque**.
 5. **Accès** : règles de la base inchangées ou testées ; ne jamais croire un en-tête, une longueur ou une identité envoyés par le client.
 6. **CSP** toujours présente et stricte ; un nouveau service internet doit y être ajouté.
-7. **Tests** au vert : `npm test` (dont `tests/securite.test.ts`) + `npm run build`.
+7. **Tests** au vert : `npm test` (dont `tests/securite.test.ts`) + `npm run test:regles` + `npm run build`.
 Écrire le résultat en une ligne dans la demande de fusion (« Contrôle sécurité : OK … »). Problème critique ou important = pas de fusion avant correction.
