@@ -27,6 +27,8 @@ export interface SharedItem {
 
 export const LINK_KEY = 'liste';
 export const MAX_SHARED_ITEMS = 150;
+/** Au-delà, le lien n'est même pas décodé (150 articles tiennent largement en dessous). */
+export const MAX_LINK_CHARS = 100_000;
 const VERSION = 1;
 const UNITS: Unit[] = ['unité', 'kg', 'g', 'L'];
 const CATEGORY_IDS = new Set(CATEGORIES.map((c) => c.id));
@@ -70,6 +72,7 @@ export function buildListLink(list: Pick<ShoppingList, 'title' | 'color' | 'icon
 export function readListLink(text: string): SharedList | null {
   const match = LINK_PATTERN.exec(text);
   if (!match) return null;
+  if (match[1].length > MAX_LINK_CHARS) throw new ListLinkError('Ce lien de liste est trop long pour être une liste LISTO.');
   let data: any;
   try { data = JSON.parse(fromBase64Url(match[1])); } catch { throw new ListLinkError('Ce lien de liste est abîmé (il manque peut-être un morceau).'); }
   if (!data || typeof data !== 'object' || !Array.isArray(data.a)) throw new ListLinkError('Ce lien de liste est abîmé.');

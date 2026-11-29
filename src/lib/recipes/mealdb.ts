@@ -27,7 +27,7 @@ function thumb(raw: unknown): string | undefined {
   if (typeof raw !== 'string') return undefined;
   try {
     const u = new URL(raw);
-    return u.protocol === 'https:' && u.hostname.endsWith('themealdb.com') ? `${u.href}/preview` : undefined;
+    return u.protocol === 'https:' && u.hostname === 'www.themealdb.com' ? `${u.href}/preview` : undefined;
   } catch {
     return undefined;
   }
