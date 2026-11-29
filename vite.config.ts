@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import pkg from './package.json' with { type: 'json' };
+import { ajouterCsp } from './src/lib/csp';
 
 // Sur GitHub Pages, l'appli vit dans un sous-dossier : https://ryoths.github.io/Listo/
 // En local (npm run dev), elle reste à la racine « / ».
@@ -15,6 +16,8 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     react(),
+    // Sécurité : règle CSP ajoutée seulement à la version construite (src/lib/csp.ts)
+    { name: 'listo-csp', apply: 'build', transformIndexHtml: ajouterCsp },
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate', // la nouvelle version s'installe toute seule
