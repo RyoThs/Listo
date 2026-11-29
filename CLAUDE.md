@@ -46,3 +46,14 @@ Réponds en français simple. Code complet d'abord, puis explications sans jargo
 - Vérifier sur téléphones simulés (Playwright : iPhone et Pixel), y compris en **cassant volontairement** une donnée pour voir que seule la zone concernée affiche « … n'a pas pu s'afficher ».
 - Monter la version dans `package.json` (elle s'affiche en bas de l'accueil).
 - Mettre à jour la fiche LISTO, le journal du jour et, pour un choix important, une note dans `04 - Décisions/` du coffre.
+
+## Contrôle de cybersécurité avant chaque fusion (demandé par Yoann le 2026-11-29)
+Aucune demande de fusion n'est envoyée ni fusionnée sans ce contrôle (skill `controle-securite` et fiches 35 à 37 du coffre MonCerveau) :
+1. **Secrets** : aucun mot de passe, clé privée ou jeton dans le diff.
+2. **Dépendances** : `npm audit --json` lu en entier → 0 critique, 0 importante ; nouveau paquet = origine vérifiée, version figée.
+3. **Endroits dangereux** (`innerHTML`, `dangerouslySetInnerHTML`, `eval`, `new Function`, `document.write`) : rien de nouveau sans échappement.
+4. **Données extérieures nouvelles** (saisie, fichier, lien, réseau, cloud) : validées, clés `__proto__` / `constructor` / `prototype` bloquées, **et un test d'attaque**.
+5. **Accès** : règles de la base inchangées ou testées ; ne jamais croire un en-tête, une longueur ou une identité envoyés par le client.
+6. **CSP** toujours présente et stricte ; un nouveau service internet doit y être ajouté.
+7. **Tests** au vert : `npm test` (dont `tests/securite.test.ts`) + `npm run build`.
+Écrire le résultat en une ligne dans la demande de fusion (« Contrôle sécurité : OK … »). Problème critique ou important = pas de fusion avant correction.
