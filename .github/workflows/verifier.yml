@@ -1,0 +1,25 @@
+# Vérification de chaque demande de fusion, AVANT qu'elle soit fusionnée :
+# tests, essais sur téléphones simulés et construction. Rien n'est publié ici.
+name: Vérifier la demande de fusion
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - run: npm run build

@@ -1,6 +1,6 @@
 # Publication automatique sur GitHub Pages.
-# À chaque envoi sur la branche main : tests → construction → mise en ligne.
-# Si un test échoue, rien n'est publié (l'ancienne version reste en ligne).
+# À chaque envoi sur la branche main : tests → essais sur téléphones simulés → construction → mise en ligne.
+# Si un test ou un essai échoue, rien n'est publié (l'ancienne version reste en ligne).
 name: Publier sur GitHub Pages
 
 on:
@@ -28,6 +28,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # Essais sur iPhone 15, iPhone SE et Pixel 7 simulés (dossier e2e/)
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
       - run: npm run build
         env:
           GITHUB_PAGES: 'true'
