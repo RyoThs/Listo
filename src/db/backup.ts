@@ -42,7 +42,8 @@ export async function buildBackup(): Promise<BackupFile> {
 }
 
 export function backupFileName(date = new Date()) {
-  const d = date.toISOString().slice(0, 10);
+  // Jour LOCAL (toISOString donnerait la veille entre minuit et 1 h ou 2 h en France)
+  const d = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   return `listo-sauvegarde-${d}.json`;
 }
 
