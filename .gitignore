@@ -5,3 +5,6 @@ dev-dist
 .env.*
 *.log
 *.tsbuildinfo
+dist-e2e
+test-results
+playwright-report
