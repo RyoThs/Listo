@@ -18,7 +18,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Règles de la base en ligne attaquées pour de vrai, dans l'émulateur Firestore (aucune vraie donnée).
+  # Si une attaque passe, rien n'est publié.
+  regles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Télécharger l'émulateur Firestore (version figée, empreinte vérifiée)
+        run: bash tests/regles/telecharger-emulateur.sh
+      - run: npm ci
+      - run: npm run test:regles
+
   build:
+    needs: regles
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
