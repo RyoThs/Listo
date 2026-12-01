@@ -41,7 +41,7 @@ describe('connexion', () => {
     const f = mk(async () => json({ idToken: 'jeton', refreshToken: 'renouvellement', localId: 'uid1', expiresIn: '3600' }));
     const s = await signIn(cfg, 'yo@test.fr', 'motdepasse', f, MERCREDI);
     expect(f.mock.calls[0][0]).toBe('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=cle-publique');
-    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ email: 'yo@test.fr', password: 'motdepasse', returnSecureToken: true });
+    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ email: 'yo@test.fr', password: 'motdepasse', returnSecureToken: true }); // securite:ok faux mot de passe d'essai
     expect(s).toEqual({ uid: 'uid1', email: 'yo@test.fr', idToken: 'jeton', refreshToken: 'renouvellement', expiresAt: MERCREDI + 3600_000 });
   });
 

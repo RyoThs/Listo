@@ -4,6 +4,7 @@ import viteConfig from '../vite.config.ts?raw';
 import { CSP, ajouterCsp } from '../src/lib/csp';
 import { readListLink, ListLinkError } from '../src/lib/listLink';
 import { parseMeal } from '../src/lib/recipes/mealdb';
+import { getListIcon } from '../src/lib/listIcons';
 
 const regle = (nom: string) => (CSP.split(';').map((r) => r.trim()).find((r) => r.startsWith(nom + ' ')) ?? '').split(/\s+/).slice(1);
 
@@ -50,5 +51,20 @@ describe('Image de recette', () => {
   });
   it('accepte une vraie image de TheMealDB', () => {
     expect(plat('https://www.themealdb.com/images/media/meals/x.jpg')?.image).toBe('https://www.themealdb.com/images/media/meals/x.jpg/preview');
+  });
+});
+
+describe('Lien piégé : noms spéciaux de JavaScript (attaque du 2026-12-01)', () => {
+  const lienAvecIcone = (icone: string) => {
+    const json = JSON.stringify({ v: 1, t: 'Piege', c: '#5B8C6E', i: icone, a: [['Pain', 1, '', 'bakery']] });
+    return '#liste=' + btoa(json).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  };
+
+  it.each(['__proto__', 'constructor', 'toString', 'hasOwnProperty'])('icône « %s » remplacée par le panier', (icone) => {
+    expect(readListLink(lienAvecIcone(icone))?.icon).toBe('basket');
+  });
+
+  it.each(['__proto__', 'constructor', 'valueOf'])('getListIcon(« %s ») donne l’icône par défaut', (icone) => {
+    expect(getListIcon(icone)).toBe(getListIcon('basket'));
   });
 });
