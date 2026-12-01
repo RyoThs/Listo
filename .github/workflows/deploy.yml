@@ -55,6 +55,8 @@ jobs:
       - run: npm run build
         env:
           GITHUB_PAGES: 'true'
+      # Contrôle de sécurité automatique sur la version qui va être publiée
+      - run: npm run securite
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

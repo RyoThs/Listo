@@ -18,7 +18,8 @@ Réponds en français simple. Code complet d'abord, puis explications sans jargo
    Scanner : `src/lib/scan/` (codes produits, Open Food Facts, lecteurs) + `src/features/scan/`. ZXing est livré dans l'appli pour le scanner (iPhone), importé pièce par pièce dans `zxingDecoder.ts` pour rester léger (~15 Ko compressé).
    Bilan et historique : `src/lib/tripSummary.ts` + `src/features/store-mode/`.
    Recettes : `src/lib/recipes/` (catalog.ts, scale.ts, measure.ts, ingredientsFr.ts, mealdb.ts) + `src/db/recipes.ts` (packs, ajout tout ou rien) + `src/features/recipes/` (un onglet = une cloison).
-   Lien « Ouvrir dans LISTO » : `src/lib/listLink.ts` (fabrication + vérification du lien), écrans dans `src/features/received/`.
+   Lien « Ouvrir dans LISTO » : `src/lib/listLink.ts` (fabrication + vérification du lien), écrans dans `src/features/received/`. Icône d'une liste : toujours `isListIcon` / `getListIcon` (`Object.hasOwn`, jamais `in` : un lien piégé avec l'icône `__proto__` faisait tomber la fenêtre, corrigé en v0.16.9).
+   Voix : calculs dans `src/lib/speech.ts` (messages d'erreur, lecture du résultat), branchement au navigateur dans `features/voice/useSpeech.ts`.
    Supprimer une liste : `src/features/lists/useDeleteList.ts` (suppression + « Annuler » + message si ça rate), utilisé par `DeleteListButton.tsx` (2 touchers, fenêtre ⋯ et `ListOptionsSheet`) et par `SwipeToDelete.tsx` (glisser à gauche ou à droite sur l’accueil ; logique du geste testée dans `src/lib/swipe.ts`, `touch-action: pan-y` pour laisser défiler la page). Boutons rouges : variantes `danger-ghost` / `danger-outline` de `Button` (ne pas ajouter `text-danger` par-dessus un autre style, il perd).
    Note sur un article : `src/lib/note.ts` (`cleanNote`, 80 caractères max), lue dans la saisie « lait (bio) » par `parseEntry` ; toujours passée dans les copies d’article (favoris, packs, lien, sauvegarde). Afficher une note seulement si c’est du texte (donnée abîmée = ignorée).
    Compteur anonyme (v0.14.0, comme Fluxe Suivi v3.15.0) : calculs `src/lib/counter.ts`, envoi `counterSend.ts` (Firestore en direct par `fetch`, sans la bibliothèque Firebase), démarrage `counterStart.ts`, projet `listo-54cd9` dans `counterConfig.ts` (allumé en v0.14.1 ; `null` = éteint ; jamais de comptage sur localhost), règles `firestore.rules`, texte `src/features/about/PrivacySheet.tsx`. Écran « Compteur » réservé à Yoann (v0.15.0) : logique `src/lib/counterAdmin.ts` (connexion Firebase par e-mail en appels directs, lecture des 8 semaines), écran `features/about/CounterSheet.tsx`, entrée cachée `AboutFooter.tsx` (5 touchers sur le numéro de version) ; lecture autorisée seulement si `admins/{uid}` existe. Ne JAMAIS y ajouter de numéro, de nom ni de contenu de liste ; toute nouvelle donnée envoyée = page Confidentialité + règles + décision dans le coffre.
@@ -40,7 +41,8 @@ Réponds en français simple. Code complet d'abord, puis explications sans jargo
 
 ## Avant chaque envoi
 - Ajouter ou mettre à jour un paquet : `npm install <paquet> --legacy-peer-deps --save-exact` (npm 10 plante sinon avec vitest 4, erreur « edgesOut ») ; vérifier ensuite que `npm ci` marche (c'est ce que fait GitHub).
-- `npm test` (Vitest) et `npm run build` doivent passer.
+- `npm test` (Vitest), `npm run e2e` (essais Playwright sur iPhone 15, iPhone SE, Pixel 7, dossier `e2e/`), `npm run build` puis `npm run securite` doivent passer. GitHub les relance sur chaque demande de fusion (`verifier.yml`) et avant chaque mise en ligne (`deploy.yml`).
+- Nouvelle fonctionnalité = un essai dans `e2e/` en plus des tests. Nouveau changement de la base (version 6…) = un cas de plus dans `tests/migration.test.ts`.
 - **Règles Firestore attaquées pour de vrai** : `npm run test:regles` (Java 21 + émulateur `cloud-firestore-emulator-v1.22.0.jar` dans `~/.cache/firebase/emulators/`, voir `tests/regles/lancer.mjs`). Toute modification de `firestore.rules` = de nouvelles attaques dans `tests/regles/attaques-regles.cjs`. GitHub les lance avant chaque publication (tâche « regles »).
 - Nouvelle fonctionnalité = nouveaux tests dans `tests/`.
 - ⚠️ La fausse base des tests (fake-indexeddb) n'annule PAS une transaction ratée : le « tout ou rien » se vérifie dans le vrai navigateur (Playwright).
@@ -57,4 +59,5 @@ Aucune demande de fusion n'est envoyée ni fusionnée sans ce contrôle (skill `
 5. **Accès** : règles de la base inchangées ou testées ; ne jamais croire un en-tête, une longueur ou une identité envoyés par le client.
 6. **CSP** toujours présente et stricte ; un nouveau service internet doit y être ajouté.
 7. **Tests** au vert : `npm test` (dont `tests/securite.test.ts`) + `npm run test:regles` + `npm run build`.
+`npm run securite` (`scripts/controle-securite.mjs`, règles testées dans `tests/controleSecurite.test.ts`) fait les points 1, 2, 3 et 6 tout seul ; un faux secret d'essai se marque `// securite:ok …` sur sa ligne. Les points 4 et 5 restent à vérifier à la main.
 Écrire le résultat en une ligne dans la demande de fusion (« Contrôle sécurité : OK … »). Problème critique ou important = pas de fusion avant correction.

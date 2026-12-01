@@ -1,5 +1,5 @@
 import { CATEGORIES } from './categories';
-import { LIST_COLORS, LIST_ICONS } from './listIcons';
+import { LIST_COLORS, isListIcon } from './listIcons';
 import { sortItems } from './sort';
 import { cleanNote } from './note';
 import type { ShoppingItem, ShoppingList, Unit } from '../types';
@@ -88,7 +88,7 @@ export function readListLink(text: string): SharedList | null {
   return {
     title,
     color: LIST_COLORS.includes(data.c) ? data.c : LIST_COLORS[0],
-    icon: typeof data.i === 'string' && data.i in LIST_ICONS ? data.i : 'basket',
+    icon: isListIcon(data.i) ? data.i : 'basket',
     items,
   };
 }

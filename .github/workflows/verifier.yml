@@ -1,5 +1,5 @@
 # Vérification de chaque demande de fusion, AVANT qu'elle soit fusionnée :
-# tests, essais sur téléphones simulés et construction. Rien n'est publié ici.
+# tests, essais sur téléphones simulés, construction et contrôle de sécurité. Rien n'est publié ici.
 name: Vérifier la demande de fusion
 
 on:
@@ -23,3 +23,5 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
       - run: npm run build
+      # Contrôle de sécurité automatique : secrets, failles des modules, endroits dangereux, CSP
+      - run: npm run securite
