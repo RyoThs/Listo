@@ -3,6 +3,9 @@ import { db } from '../src/db/db';
 import * as A from '../src/db/actions';
 import { buildBackup, parseBackup, importBackup, BackupError, backupFileName } from '../src/db/backup';
 
+// Pour régler le fuseau horaire pendant un test (Node relit TZ à chaque date), sans ajouter @types/node
+declare const process: { env: Record<string, string | undefined> };
+
 beforeEach(async () => {
   await db.delete();
   await db.open();
@@ -29,6 +32,17 @@ describe('Sauvegarde', () => {
     expect(b.favorites).toHaveLength(1);
     expect(b.suggestions.length).toBeGreaterThan(0);
     expect(backupFileName(new Date('2026-11-09T10:00:00Z'))).toBe('listo-sauvegarde-2026-11-09.json');
+  });
+
+  it('le nom du fichier porte le jour LOCAL : à 00 h 30 à Paris le 1er janvier, pas la veille', () => {
+    const avant = process.env.TZ;
+    process.env.TZ = 'Europe/Paris';
+    try {
+      expect(backupFileName(new Date('2026-12-31T23:30:00Z'))).toBe('listo-sauvegarde-2027-01-01.json');
+      expect(backupFileName(new Date('2027-06-30T23:30:00Z'))).toBe('listo-sauvegarde-2027-07-01.json'); // 01 h 30 en été
+    } finally {
+      if (avant === undefined) delete process.env.TZ; else process.env.TZ = avant;
+    }
   });
 
   it('restaure tout sur un téléphone vide (aller-retour complet)', async () => {
