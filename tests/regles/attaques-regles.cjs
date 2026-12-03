@@ -69,6 +69,22 @@ test('E. Tout le reste est fermé', async () => {
   assert.strictEqual(await passe(getDocs(collection(anonyme(), 'users'))), false, 'liste des utilisateurs lisible');
 });
 
+if (APP === 'listo') {
+  test('G. LISTO : rapports d\'erreurs (dépôt seulement, jamais relus depuis l\'appli)', async () => {
+    const err = { uid: 'bob', titre: 'Boum', ou: 'Mes listes', ver: '0.17.0', app: 'listo', appareil: 'Android 15', n: 1, quand: 1 };
+    assert.strictEqual(await passe(setDoc(doc(anonyme(), 'erreurs/a1'), { ...err, uid: 'anonyme' })), false, 'rapport déposé sans compte');
+    assert.strictEqual(await passe(setDoc(doc(qui('bob'), 'erreurs/a2'), { ...err, uid: 'alice' })), false, 'rapport signé au nom d\'Alice');
+    assert.strictEqual(await passe(setDoc(doc(qui('bob'), 'erreurs/a3'), { ...err, liste: 'lait, pain' })), false, 'champ en plus (contenu de liste) accepté');
+    assert.strictEqual(await passe(setDoc(doc(qui('bob'), 'erreurs/a4'), { ...err, titre: 'x'.repeat(121) })), false, 'titre de 121 caractères accepté');
+    assert.strictEqual(await passe(setDoc(doc(qui('bob'), 'erreurs/a5'), { ...err, n: 'beaucoup' })), false, 'compteur qui n\'est pas un nombre accepté');
+    assert.ok(await passe(setDoc(doc(qui('bob'), 'erreurs/a6'), err)), 'un rapport valide doit passer');
+    assert.strictEqual(await passe(getDoc(doc(qui('bob'), 'erreurs/a6'))), false, 'son propre rapport relisible');
+    assert.strictEqual(await passe(getDocs(collection(qui('bob'), 'erreurs'))), false, 'liste des rapports lisible');
+    assert.strictEqual(await passe(updateDoc(doc(qui('bob'), 'erreurs/a6'), { titre: 'modifié' })), false, 'rapport modifié');
+    assert.strictEqual(await passe(deleteDoc(doc(qui('bob'), 'erreurs/a6'))), false, 'rapport effacé');
+  });
+}
+
 if (APP === 'fluxe') {
   test('F. Fluxe : rapport d\'erreurs et catalogue des clubs', async () => {
     const err = { uid: 'bob', titre: 't', msg: 'm', ou: 'o', ver: '3.15.0', app: 'fluxe', n: 1, quand: 1, t: 1 };
