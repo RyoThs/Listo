@@ -12,6 +12,9 @@ function PrivacyText() {
       <h3 className="pt-2 font-bold">Compte et sauvegarde automatique (facultatif)</h3>
       <p>Si tu crées un compte (⚙️ Sauvegarde), LISTO range une copie de tes données (listes, articles, prix, favoris, packs, cartes de fidélité, courses passées) en ligne, chez Google Firebase (serveurs en Europe), pour que tu les retrouves sur un autre téléphone. Seul ton compte peut la lire. Ton e-mail sert uniquement à te connecter.</p>
       <p>Pour tout effacer : ⚙️ Sauvegarde → « Supprimer mon compte ». La sauvegarde en ligne et le compte sont effacés ; tes listes restent sur ton téléphone.</p>
+      <h3 className="pt-2 font-bold">Rapports d’erreur (facultatif, avec un compte)</h3>
+      <p>Si tu coches « Envoyer les rapports d’erreur » (⚙️ Sauvegarde, désactivé au départ), LISTO envoie, quand une erreur arrive : le message d’erreur, l’endroit de l’appli, la version et le type de téléphone (par exemple « iPhone, iOS 18 »), avec l’identifiant de ton compte. Jamais tes listes, tes articles, tes notes, ton e-mail ni ton mot de passe. 20 envois par jour au plus. Personne ne peut les lire depuis l’appli : seul le créateur de LISTO les consulte pour corriger les problèmes.</p>
+      <p>Sur le téléphone, LISTO garde aussi un petit journal des erreurs (30 jours, 50 au plus), qui ne part jamais sans cette case cochée.</p>
       <h3 className="pt-2 font-bold">Compteur anonyme</h3>
       <p>Pour savoir combien de personnes utilisent LISTO, l’appli ajoute « +1 » à un compteur de la semaine, la première fois de la semaine où tu te sers de ta liste. Elle n’envoie que le type de téléphone (« iPhone », « Android » ou « autre »), si c’est la toute première fois, et si LISTO est installé sur l’écran d’accueil.</p>
       <p>Aucun numéro, aucun nom, rien sur tes listes : impossible de savoir qui tu es. Sur le téléphone, LISTO garde seulement la date de la semaine déjà comptée.</p>

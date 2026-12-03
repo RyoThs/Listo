@@ -5,8 +5,14 @@ import { useUI } from '../stores/ui';
 
 export const ERROR_MESSAGE = "Oups, ça n'a pas marché. Réessaie.";
 
+type Recorder = (error: unknown, where: string) => void;
+let recorder: Recorder | null = null;
+/** Branche le journal des rapports d'erreurs (src/lib/errorStart.ts). */
+export function setErrorRecorder(f: Recorder | null) { recorder = f; }
+
 export function reportError(error: unknown, where: string) {
   console.error(`[LISTO] Erreur dans « ${where} » :`, error);
+  try { recorder?.(error, where); } catch { /* le journal ne doit jamais faire planter l'appli */ }
 }
 
 /** Une action lancée sans l'attendre (enregistrer, cocher…) qui échoue → petit message en haut. */

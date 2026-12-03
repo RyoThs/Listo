@@ -8,8 +8,10 @@ import { startCounter } from './lib/counterStart';
 import { startCloudBackup } from './lib/account';
 import { blockZoom } from './lib/noZoom';
 import { installGlobalErrorHandlers, startSafely } from './lib/errors';
+import { startErrorReports } from './lib/errorStart';
 
 installGlobalErrorHandlers(); // en premier : une erreur ne passe plus inaperçue
+startSafely('rapports d’erreurs', startErrorReports); // journal sur le téléphone ; envoi seulement si la case est cochée (compte)
 
 createRoot(document.getElementById('root')!).render(<App />);
 

@@ -4,6 +4,8 @@ import { Field } from '../../components/ui/Field';
 import { Button } from '../../components/ui/Button';
 import { ACCOUNT_EVENT, checkVerified, connect, currentAccount, deleteMyAccount, disconnect, lastCloudSave, lastSaveResult, resendVerification, resetPassword, saveNow } from '../../lib/account';
 import { saveMessage } from '../../lib/cloudSync';
+import { reportsEnabled, setReportsEnabled } from '../../lib/errorSend';
+import { sendErrorsNow } from '../../lib/errorStart';
 import { useUI } from '../../stores/ui';
 
 // Haut de la fenêtre « Sauvegarde » : compte facultatif pour la sauvegarde automatique.
@@ -129,6 +131,25 @@ function SaveNowButton() {
   );
 }
 
+/** Case « rapports d'erreurs » (désactivée par défaut) : jamais de liste, d'article, d'e-mail ni de mot de passe. */
+function ErrorReportsToggle() {
+  const [on, setOn] = useState(() => reportsEnabled(localStorage));
+  const change = (v: boolean) => {
+    setReportsEnabled(localStorage, v);
+    setOn(reportsEnabled(localStorage));
+    if (v) void sendErrorsNow();
+  };
+  return (
+    <label className="flex min-h-11 items-start gap-3 rounded-xl bg-cream p-2 text-sm">
+      <input type="checkbox" checked={on} onChange={(e) => change(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-sage" />
+      <span>
+        <span className="font-semibold">Envoyer les rapports d’erreur</span>
+        <span className="block text-muted">Aide à corriger LISTO : seulement le message d’erreur, l’endroit, la version et le type de téléphone. Jamais tes listes.</span>
+      </span>
+    </label>
+  );
+}
+
 export function AccountSection() {
   const account = useAccount();
   const [open, setOpen] = useState(false);
@@ -146,6 +167,7 @@ export function AccountSection() {
         </p>
         {account.verified === false && <VerifyEmailNotice email={account.email} />}
         <SaveNowButton />
+        <ErrorReportsToggle />
         <Button variant="outline" className="w-full" onClick={disconnect}>Se déconnecter</Button>
         <DeleteAccount />
       </div>
