@@ -3,7 +3,7 @@ import { db } from '../src/db/db';
 import * as A from '../src/db/actions';
 import { deleteShare } from '../src/lib/share/api';
 import { readSession } from '../src/lib/auth';
-import { startSharing, joinFromInvite, syncShares, stopSharing, deleteForEveryone, inviteLinkFor, SHARE_SESSION_KEY, type ShareDeps } from '../src/lib/share/engine';
+import { memberCount, startSharing, joinFromInvite, syncShares, stopSharing, deleteForEveryone, inviteLinkFor, SHARE_SESSION_KEY, type ShareDeps } from '../src/lib/share/engine';
 
 // Le moteur du partage en direct, branché sur un faux Firestore (en mémoire) qui applique les mêmes idées que les règles.
 
@@ -159,6 +159,19 @@ describe('Partage en direct de bout en bout (deux téléphones, un faux serveur)
     expect(await db.syncQueue.count()).toBe(1);
     expect(await syncShares(alice)).toMatchObject({ status: 'ok' });
     expect(await db.syncQueue.count()).toBe(0);
+  });
+
+  it('compte les personnes de la liste partagée (moi compris)', async () => {
+    const server = fakeFirestore();
+    const alice = deps(server.f);
+    const l = await A.createList({ title: 'Famille', color: '#5B8C6E' });
+    expect(await memberCount(l.id, alice)).toBeNull(); // pas partagée : rien à compter, aucun appel
+    expect(server.f).not.toHaveBeenCalled();
+    const link = await startSharing(l.id, alice);
+    expect(await memberCount(l.id, alice)).toBe(1);
+    const [pid, code] = link.split('=')[1].split('.');
+    server.docs.set(`partages/${pid}/membres/anonX`, { fields: { code: { stringValue: code } } });
+    expect(await memberCount(l.id, alice)).toBe(2);
   });
 
   it('aucune liste partagée : aucun appel au réseau, la file d’attente est vidée', async () => {
