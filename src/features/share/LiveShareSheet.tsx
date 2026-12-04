@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Users, Send, LogOut, Trash2 } from 'lucide-react';
 import { Sheet } from '../../components/ui/Sheet';
 import { Button } from '../../components/ui/Button';
 import { db } from '../../db/db';
-import { inviteLinkFor } from '../../lib/share/engine';
+import { inviteLinkFor, memberCount } from '../../lib/share/engine';
 import { shareDeps } from '../../lib/share/live';
+import { membersLabel } from '../../lib/share/messages';
+import { reportError } from '../../lib/errors';
 import { useShareActions } from './useShareActions';
 import type { ShoppingList } from '../../types';
 
@@ -64,6 +66,7 @@ function Shared({ list, onClose }: { list: ShoppingList; onClose: () => void }) 
         <Users size={22} className="mt-0.5 shrink-0 text-sage" />
         <span>Cette liste est partagée en direct. Les changements de chacun arrivent chez tous en quelques secondes.</span>
       </p>
+      <MembersCount listId={list.id} />
       <Button className="w-full" disabled={busy} onClick={() => void sendLink()}>
         <Send size={18} /> Inviter quelqu’un
       </Button>
@@ -82,4 +85,20 @@ function Shared({ list, onClose }: { list: ShoppingList; onClose: () => void }) 
       </p>
     </div>
   );
+}
+
+/** « 3 personnes dans cette liste » : lu une fois à l'ouverture de la fenêtre (pas en continu, pour économiser les lectures). */
+function MembersCount({ listId }: { listId: string }) {
+  const [text, setText] = useState('Combien de personnes… ');
+  useEffect(() => {
+    let alive = true;
+    const d = shareDeps();
+    if (!d) return;
+    memberCount(listId, d)
+      .then((n) => { if (alive) setText(n === null ? '' : membersLabel(n)); })
+      .catch((e) => { reportError(e, 'partage : nombre de personnes'); if (alive) setText('Nombre de personnes indisponible (réseau ?)'); });
+    return () => { alive = false; };
+  }, [listId]);
+  if (!text) return null;
+  return <p role="status" aria-label="Personnes dans la liste" className="text-center text-sm font-medium text-muted">👥 {text}</p>;
 }

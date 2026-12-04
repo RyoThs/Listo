@@ -1,6 +1,6 @@
 import { freshSession, readSession, signInAnonymously, storeSession, type AuthConfig, type Session, type Store } from '../auth';
 import { buildInviteLink, newShareCode, newShareId } from './invite';
-import { createShare, deleteShare, joinShare, leaveShare, pullItems, pushChanges, readHeader, ShareGoneError } from './api';
+import { countMembers, createShare, deleteShare, joinShare, leaveShare, pullItems, pushChanges, readHeader, ShareGoneError } from './api';
 import { db } from '../../db/db';
 import { getActiveItems } from '../../db/items';
 import {
@@ -41,6 +41,13 @@ async function getList(listId: string): Promise<ShoppingList> {
 export async function inviteLinkFor(listId: string, d: ShareDeps): Promise<string | null> {
   const l = await db.lists.get(listId);
   return l?.shareId && l.shareCode ? buildInviteLink(d.appUrl, l.shareId, l.shareCode) : null;
+}
+
+/** Nombre de personnes dans la liste partagée (moi compris), ou null si elle n'est pas partagée. Lu seulement à la demande. */
+export async function memberCount(listId: string, d: ShareDeps): Promise<number | null> {
+  const l = await db.lists.get(listId);
+  if (!l?.shareId) return null;
+  return countMembers(d.cfg, await session(d), l.shareId, d.f);
 }
 
 /** Met la liste en ligne et rend le lien d'invitation (déjà partagée = le même lien). */

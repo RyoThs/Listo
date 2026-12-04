@@ -24,3 +24,8 @@ export function syncLabel(status: SyncStatus | 'syncing', _at: number | null, _n
     default: return 'Partagée';
   }
 }
+
+/** « 3 personnes dans cette liste » (moi compris). */
+export function membersLabel(n: number): string {
+  return n >= 2 ? `${n} personnes dans cette liste` : 'Seulement toi pour l’instant : invite quelqu’un';
+}

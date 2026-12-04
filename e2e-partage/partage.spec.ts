@@ -74,6 +74,7 @@ async function alicePartage(alice: Page): Promise<string> {
   await alice.getByRole('button', { name: 'Partager en direct avec ma famille' }).click();
   await alice.getByRole('button', { name: 'Partager et inviter' }).click();
   await expect(alice.getByRole('button', { name: 'Inviter quelqu’un' })).toBeVisible();
+  await expect(alice.getByLabel('Personnes dans la liste')).toHaveText('👥 Seulement toi pour l’instant : invite quelqu’un');
   const texte = await alice.evaluate(() => (window as any).__envoye as string);
   const lien = /https?:\/\/\S+#rejoindre=\S+/.exec(texte)?.[0];
   expect(lien).toBeTruthy();
@@ -167,6 +168,7 @@ test('Alice supprime pour tout le monde : Bob est prévenu et garde sa copie', a
   await bobRejoint(bob, lien);
 
   await alice.getByRole('button', { name: 'Partage en direct', exact: true }).click();
+  await expect(alice.getByLabel('Personnes dans la liste')).toHaveText('👥 2 personnes dans cette liste'); // Alice + Bob
   await alice.getByRole('button', { name: 'Supprimer pour tout le monde' }).click();
   await alice.getByRole('button', { name: 'Toucher encore : supprimer pour tous' }).click();
   await expect(alice.getByText('supprimée pour tout le monde')).toBeVisible();

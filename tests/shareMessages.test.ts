@@ -20,3 +20,13 @@ describe('Messages du partage en direct', () => {
     expect(syncLabel('idle', null, now)).toBe('Partagée');
   });
 });
+
+describe('Nombre de personnes dans une liste partagée', () => {
+  it('phrase simple selon le nombre', async () => {
+    const { membersLabel } = await import('../src/lib/share/messages');
+    expect(membersLabel(1)).toBe('Seulement toi pour l’instant : invite quelqu’un');
+    expect(membersLabel(2)).toBe('2 personnes dans cette liste');
+    expect(membersLabel(5)).toBe('5 personnes dans cette liste');
+    expect(membersLabel(0)).toBe('Seulement toi pour l’instant : invite quelqu’un');
+  });
+});
