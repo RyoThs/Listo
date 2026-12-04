@@ -9,15 +9,20 @@ import type { ShoppingItem, ShoppingList } from '../types';
 // (il part juste après et devient alors la version la plus récente pour tout le monde).
 // Ce qui arrive d'en ligne n'est jamais remis dans la file d'envoi (sinon ça ferait un ping-pong sans fin).
 
-export interface ShareMark { shareId: string; owner: boolean; code?: string }
+export interface ShareMark { shareId: string; owner: boolean; code?: string; members?: number }
 
 export async function markShared(listId: string, mark: ShareMark, cursor?: string) {
-  await db.lists.update(listId, { shareId: mark.shareId, shareOwner: mark.owner, shareCode: mark.code, shareCursor: cursor });
+  await db.lists.update(listId, { shareId: mark.shareId, shareOwner: mark.owner, shareCode: mark.code, shareMembers: mark.members, shareCursor: cursor });
 }
 
 /** Le téléphone ne suit plus le partage ; la liste reste, comme une liste normale. */
 export async function unmarkShared(listId: string) {
-  await db.lists.update(listId, { shareId: undefined, shareOwner: undefined, shareCode: undefined, shareCursor: undefined });
+  await db.lists.update(listId, { shareId: undefined, shareOwner: undefined, shareCode: undefined, shareMembers: undefined, shareCursor: undefined });
+}
+
+export async function setMembers(listId: string, n: number) {
+  const l = await db.lists.get(listId);
+  if (l?.shareId && l.shareMembers !== n) await db.lists.update(listId, { shareMembers: n });
 }
 
 export async function setCursor(listId: string, cursor: string) {
@@ -105,7 +110,7 @@ export async function createListFromLive(
     const t = now();
     const list: ShoppingList = {
       id: newId(), title: header.title, color: header.color, icon: header.icon, createdAt: t, updatedAt: t,
-      sortMode: 'category', shareId: mark.shareId, shareOwner: mark.owner, shareCode: mark.code, shareCursor: cursor,
+      sortMode: 'category', shareId: mark.shareId, shareOwner: mark.owner, shareCode: mark.code, shareMembers: mark.members, shareCursor: cursor,
     };
     await db.lists.add(list);
     for (const r of remotes) {

@@ -78,7 +78,7 @@ export function AddItemBar({ listId, existingNames, shortcuts }: Props) {
   const value = speech.listening ? speech.interim || 'Je t’écoute…' : text;
 
   return (
-    <div className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-cream/95 px-3 pt-2 backdrop-blur">
+    <div className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-cream px-3 pt-2">
       <div className="mx-auto max-w-lg">
         {(toast || speech.error) && (
           <p role="status" className={`mb-2 text-center text-sm ${speech.error ? 'text-danger' : 'text-sage-dark'}`}>{speech.error ?? toast}</p>

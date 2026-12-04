@@ -73,7 +73,7 @@ export function ListScreen({ listId }: { listId: string }) {
 
   return (
     <div className="mx-auto flex min-h-full max-w-lg flex-col">
-      <header className="pt-safe sticky top-0 z-20 flex items-center gap-1 bg-cream/95 px-2 pb-2 backdrop-blur">
+      <header className="pt-safe sticky top-0 z-20 flex items-center gap-1 bg-cream px-2 pb-2">
         <IconButton label="Retour aux listes" onClick={() => history.back()}><ArrowLeft size={22} /></IconButton>
         <button className="min-w-0 flex-1 text-left" onClick={() => setRenaming(true)}>
           <span className="flex items-center gap-1.5 truncate text-xl font-bold">

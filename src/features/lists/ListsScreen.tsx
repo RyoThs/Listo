@@ -82,14 +82,12 @@ export function ListsScreen() {
             <div className="relative">
             <button onClick={() => openList(l.id)}
               className="flex w-full items-center gap-3 rounded-2xl border border-line bg-card p-3.5 pr-14 text-left shadow-[0_1px_0_rgba(0,0,0,0.03)] active:scale-[0.99]">
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-xl text-white" style={{ background: l.color }}>
+              <span className="relative flex size-12 shrink-0 items-center justify-center rounded-xl text-white" style={{ background: l.color }}>
                 <Icon size={22} />
+                {l.shareId && <SharedBadge count={l.shareMembers} />}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5">
-                  <span className="truncate text-[16px] font-semibold">{l.title}</span>
-                  {l.shareId && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sage-soft px-2 py-0.5 text-[11px] font-semibold text-sage-dark"><Users size={11} /> Partagée</span>}
-                </span>
+                <span className="block truncate text-[16px] font-semibold">{l.title}</span>
                 <span className="block text-sm text-muted">
                   {c.total === 0 ? 'Vide' : c.left === 0 ? 'Tout est pris ✓' : `${c.left} article${c.left > 1 ? 's' : ''} à prendre`}
                 </span>
@@ -123,5 +121,16 @@ export function ListsScreen() {
       <PasteListSheet open={pasting} onClose={() => setPasting(false)} />
       <BackupSheet open={backup} onClose={() => setBackup(false)} />
     </div>
+  );
+}
+
+/** Petite pastille dans le coin de l'icône d'une liste partagée : 👥 + nombre de personnes (moi compris). */
+function SharedBadge({ count }: { count?: number }) {
+  const n = typeof count === 'number' && count >= 1 ? count : null;
+  return (
+    <span aria-label={n ? `Partagée avec ${n} personne${n > 1 ? 's' : ''}` : 'Partagée'} role="img"
+      className="absolute -top-1.5 -right-1.5 inline-flex h-5 min-w-5 items-center justify-center gap-0.5 rounded-full border-2 border-card bg-ink px-1 text-[10px] leading-none font-bold text-white">
+      <Users size={10} strokeWidth={2.5} />{n}
+    </span>
   );
 }

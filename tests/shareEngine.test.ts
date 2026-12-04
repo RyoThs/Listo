@@ -174,6 +174,24 @@ describe('Partage en direct de bout en bout (deux téléphones, un faux serveur)
     expect(await memberCount(l.id, alice)).toBe(2);
   });
 
+  it('retient le nombre de personnes pour l’accueil (création, entrée, synchro)', async () => {
+    const server = fakeFirestore();
+    const alice = deps(server.f);
+    const l = await A.createList({ title: 'Famille', color: '#5B8C6E' });
+    const link = await startSharing(l.id, alice);
+    expect((await db.lists.get(l.id))?.shareMembers).toBe(1);
+    const [pid, code] = link.split('=')[1].split('.');
+    server.docs.set(`partages/${pid}/membres/anonX`, { fields: { code: { stringValue: code } } });
+    await syncShares(alice, { withHeader: false });
+    expect((await db.lists.get(l.id))?.shareMembers).toBe(1); // pas relu à chaque fois (économie)
+    await syncShares(alice);
+    expect((await db.lists.get(l.id))?.shareMembers).toBe(2);
+    // Bob, sur son téléphone : le nombre est connu dès qu'il rejoint
+    await db.delete(); await db.open();
+    const bl = await joinFromInvite({ pid, code }, deps(server.f));
+    expect(bl.shareMembers).toBe(3);
+  });
+
   it('aucune liste partagée : aucun appel au réseau, la file d’attente est vidée', async () => {
     const server = fakeFirestore();
     const l = await A.createList({ title: 'Perso', color: '#000' });

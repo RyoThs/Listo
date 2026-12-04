@@ -35,6 +35,8 @@ export interface ShoppingList {
   shareCode?: string;
   /** Ce téléphone a créé le partage (peut le supprimer pour tout le monde). */
   shareOwner?: boolean;
+  /** Nombre de personnes dans la liste partagée (moi compris), pour la pastille de l'accueil. */
+  shareMembers?: number;
   /** Date (serveur) du dernier changement reçu, pour ne redemander que la suite. */
   shareCursor?: string;
 }
