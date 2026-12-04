@@ -29,6 +29,12 @@ export interface ShoppingList {
   updatedAt: number;
   sortMode: SortMode;
   deletedAt?: number;
+  /** Partage en direct (v0.18.0) : identifiant de la liste en ligne, absent = liste seulement sur ce téléphone. */
+  shareId?: string;
+  /** Ce téléphone a créé le partage (peut le supprimer pour tout le monde). */
+  shareOwner?: boolean;
+  /** Date (serveur) du dernier changement reçu, pour ne redemander que la suite. */
+  shareCursor?: string;
 }
 
 /** Un article mémorisé dans une liste favorite (sans état coché). */

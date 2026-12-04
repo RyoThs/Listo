@@ -51,6 +51,20 @@ export async function signUp(cfg: AuthConfig, email: string, password: string, f
   return sessionFrom(await f(idUrl(cfg, 'signUp'), post({ email, password, returnSecureToken: true })), email, now, 'Création du compte impossible (réseau ?)');
 }
 
+/**
+ * Identité anonyme pour le partage en direct (v0.18.0) : ni e-mail ni mot de passe, juste un numéro tiré par Firebase.
+ * Il faut avoir allumé « Anonyme » dans la console Firebase (Authentication > Sign-in method).
+ */
+export async function signInAnonymously(cfg: AuthConfig, f: Fetch, now = Date.now()): Promise<Session> {
+  const res = await f(idUrl(cfg, 'signUp'), post({ returnSecureToken: true }));
+  if (!res.ok) {
+    const e = await errorOf(res, 'Partage impossible pour le moment (réseau ?)');
+    if (e.message === MESSAGES.OPERATION_NOT_ALLOWED) throw new Error('Le partage en direct n’est pas encore ouvert');
+    throw e;
+  }
+  return sessionFrom(res, '', now, '');
+}
+
 export async function sendPasswordReset(cfg: AuthConfig, email: string, f: Fetch): Promise<void> {
   const res = await f(idUrl(cfg, 'sendOobCode'), post({ requestType: 'PASSWORD_RESET', email }));
   if (!res.ok) throw await errorOf(res, 'Envoi impossible (réseau ?)');
