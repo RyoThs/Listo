@@ -9,15 +9,15 @@ import type { ShoppingItem, ShoppingList } from '../types';
 // (il part juste après et devient alors la version la plus récente pour tout le monde).
 // Ce qui arrive d'en ligne n'est jamais remis dans la file d'envoi (sinon ça ferait un ping-pong sans fin).
 
-export interface ShareMark { shareId: string; owner: boolean }
+export interface ShareMark { shareId: string; owner: boolean; code?: string }
 
 export async function markShared(listId: string, mark: ShareMark, cursor?: string) {
-  await db.lists.update(listId, { shareId: mark.shareId, shareOwner: mark.owner, shareCursor: cursor });
+  await db.lists.update(listId, { shareId: mark.shareId, shareOwner: mark.owner, shareCode: mark.code, shareCursor: cursor });
 }
 
 /** Le téléphone ne suit plus le partage ; la liste reste, comme une liste normale. */
 export async function unmarkShared(listId: string) {
-  await db.lists.update(listId, { shareId: undefined, shareOwner: undefined, shareCursor: undefined });
+  await db.lists.update(listId, { shareId: undefined, shareOwner: undefined, shareCode: undefined, shareCursor: undefined });
 }
 
 export async function setCursor(listId: string, cursor: string) {
@@ -105,7 +105,7 @@ export async function createListFromLive(
     const t = now();
     const list: ShoppingList = {
       id: newId(), title: header.title, color: header.color, icon: header.icon, createdAt: t, updatedAt: t,
-      sortMode: 'category', shareId: mark.shareId, shareOwner: mark.owner, shareCursor: cursor,
+      sortMode: 'category', shareId: mark.shareId, shareOwner: mark.owner, shareCode: mark.code, shareCursor: cursor,
     };
     await db.lists.add(list);
     for (const r of remotes) {
@@ -114,4 +114,21 @@ export async function createListFromLive(
     }
     return list;
   });
+}
+
+/** Le nom, la couleur ou l'icône changés par quelqu'un d'autre (sauf si j'ai moi-même un changement en attente). */
+export async function applyHeader(listId: string, h: Pick<ShoppingList, 'title' | 'color' | 'icon'>): Promise<boolean> {
+  return db.transaction('rw', db.lists, db.syncQueue, async () => {
+    const l = await db.lists.get(listId);
+    if (!l || (l.title === h.title && l.color === h.color && (l.icon ?? 'basket') === (h.icon ?? 'basket'))) return false;
+    if (await db.syncQueue.where('recordId').equals(listId).count()) return false;
+    await db.lists.update(listId, { title: h.title, color: h.color, icon: h.icon });
+    return true;
+  });
+}
+
+/** Juste après la mise en ligne : ces changements sont déjà partis, inutile de les renvoyer. */
+export async function forgetSent(recordIds: string[], before: number) {
+  const ids = new Set(recordIds);
+  await db.syncQueue.filter((op) => ids.has(op.recordId) && op.at <= before).delete();
 }

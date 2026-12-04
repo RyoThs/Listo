@@ -31,6 +31,8 @@ export interface ShoppingList {
   deletedAt?: number;
   /** Partage en direct (v0.18.0) : identifiant de la liste en ligne, absent = liste seulement sur ce téléphone. */
   shareId?: string;
+  /** Code du lien d'invitation (chaque membre peut inviter quelqu'un d'autre). */
+  shareCode?: string;
   /** Ce téléphone a créé le partage (peut le supprimer pour tout le monde). */
   shareOwner?: boolean;
   /** Date (serveur) du dernier changement reçu, pour ne redemander que la suite. */
