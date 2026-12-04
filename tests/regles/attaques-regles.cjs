@@ -123,6 +123,20 @@ if (APP === 'listo') {
     assert.strictEqual(await passe(creer(qui('bob'), 'bob', 'p4', { ...partage, code: 'court' })), false, 'code trop court accepté');
     assert.strictEqual(await passe(creer(qui('bob'), 'bob', 'p5', { ...partage, role: 'admin' })), false, 'champ en plus accepté');
     assert.strictEqual(await passe(creer(qui('bob'), 'bob', 'p6', { ...partage, t: 'x'.repeat(61) })), false, 'titre géant accepté');
+    // Comme l'appli : la liste, ma fiche membre ET les articles dans le même envoi
+    const db = qui('alice');
+    const b = writeBatch(db);
+    b.set(doc(db, 'partages/p7'), partage);
+    b.set(doc(db, 'partages/p7/membres/alice'), { code: CODE, depuis: 1 });
+    b.set(doc(db, 'partages/p7/articles/x1'), article('alice'));
+    assert.ok(await passe(b.commit()), 'création avec les articles en un seul envoi refusée');
+    // Mais un article glissé dans un envoi sans le bon code reste refusé
+    await creer(qui('alice'), 'alice', 'p8');
+    const bob = qui('bob');
+    const b2 = writeBatch(bob);
+    b2.set(doc(bob, 'partages/p8/membres/bob'), { code: 'f'.repeat(32), depuis: 1 });
+    b2.set(doc(bob, 'partages/p8/articles/x1'), article('bob'));
+    assert.strictEqual(await passe(b2.commit()), false, 'article + faux code dans le même envoi accepté');
   });
 
   test('H2. Partage : entrer seulement avec le bon code ; un inconnu ne voit rien', async () => {

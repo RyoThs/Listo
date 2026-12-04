@@ -1,4 +1,4 @@
-import { ListChecks, Star, CopyPlus } from 'lucide-react';
+import { ListChecks, Star, CopyPlus, Users } from 'lucide-react';
 import { Sheet } from '../../components/ui/Sheet';
 import { Button } from '../../components/ui/Button';
 import { Segmented } from '../../components/ui/Segmented';
@@ -28,10 +28,12 @@ interface Props {
   doneCount: number;
   hasFavorite: boolean;
   onPickFavorite: () => void;
+  shared: boolean;
+  onLiveShare: () => void;
 }
 
 /** Fenêtre « Options de la liste » : tri, articles pris, favori, tout décocher, retirer les pris, supprimer la liste. */
-export function ListOptionsSheet({ open, onClose, listId, listTitle, mode, itemCount, doneCount, hasFavorite, onPickFavorite }: Props) {
+export function ListOptionsSheet({ open, onClose, listId, listTitle, mode, itemCount, doneCount, hasFavorite, onPickFavorite, shared, onLiveShare }: Props) {
   const { completedDisplay, setCompletedDisplay, showToast, offerUndo } = useUI();
 
   const saveFavorite = async () => {
@@ -68,6 +70,12 @@ export function ListOptionsSheet({ open, onClose, listId, listTitle, mode, itemC
               <CopyPlus size={18} /> Ajouter un favori
             </Button>
           </div>
+        </div>
+        <div>
+          <span className="mb-2 block text-sm font-medium text-muted">Partage en direct</span>
+          <Button variant="outline" className="w-full" onClick={() => { onClose(); onLiveShare(); }}>
+            <Users size={18} className="text-sage" /> {shared ? 'Inviter, arrêter le partage…' : 'Partager en direct avec ma famille'}
+          </Button>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <Button variant="outline" disabled={!doneCount} onClick={() => { void uncheckAll(listId); onClose(); }}>

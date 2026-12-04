@@ -64,6 +64,11 @@ service cloud.firestore {
     function estMembre(pid) {
       return moi() && exists(/databases/$(database)/documents/partages/$(pid)/membres/$(request.auth.uid));
     }
+    // Pour écrire un article : membre APRÈS l'envoi (la création envoie la liste, ma fiche membre et les articles d'un coup ;
+    // la fiche membre, elle, exige toujours le bon code).
+    function estMembreApres(pid) {
+      return moi() && existsAfter(/databases/$(database)/documents/partages/$(pid)/membres/$(request.auth.uid));
+    }
     function estCreateur(pid) { return moi() && get(partageDoc(pid)).data.par == request.auth.uid; }
     function enteteOk(d) {
       return d.t is string && d.t.size() >= 1 && d.t.size() <= 60
@@ -107,7 +112,7 @@ service cloud.firestore {
             && d.m == request.time && d.par == request.auth.uid;
         }
         allow read: if estMembre(pid);
-        allow create, update: if aid.size() <= 40 && estMembre(pid) && articleOk(request.resource.data);
+        allow create, update: if aid.size() <= 40 && estMembreApres(pid) && articleOk(request.resource.data);
         allow delete: if estCreateur(pid);
       }
     }

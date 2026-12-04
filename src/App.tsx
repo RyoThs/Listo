@@ -5,6 +5,7 @@ import { Toast } from './components/ui/Toast';
 import { UndoBar } from './components/ui/UndoBar';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { IncomingList } from './features/received/IncomingList';
+import { IncomingInvite } from './features/share/IncomingInvite';
 
 export default function App() {
   const currentListId = useUI((s) => s.currentListId);
@@ -16,6 +17,7 @@ export default function App() {
         {currentListId ? <ListScreen key={currentListId} listId={currentListId} /> : <ListsScreen />}
       </ErrorBoundary>
       <ErrorBoundary name="Liste reçue"><IncomingList /></ErrorBoundary>
+      <ErrorBoundary name="Invitation"><IncomingInvite /></ErrorBoundary>
       <ErrorBoundary name="Messages"><Toast /></ErrorBoundary>
       <ErrorBoundary name="Annuler"><UndoBar /></ErrorBoundary>
     </>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Plus, MoreHorizontal, Settings } from 'lucide-react';
+import { Plus, MoreHorizontal, Settings, Users } from 'lucide-react';
 import { BackupSheet, BACKUP_REMINDER_DAYS, daysSince } from '../backup/BackupSheet';
 import { IconButton } from '../../components/ui/Button';
 import { db } from '../../db/db';
@@ -86,7 +86,10 @@ export function ListsScreen() {
                 <Icon size={22} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[16px] font-semibold">{l.title}</span>
+                <span className="flex items-center gap-1.5">
+                  <span className="truncate text-[16px] font-semibold">{l.title}</span>
+                  {l.shareId && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sage-soft px-2 py-0.5 text-[11px] font-semibold text-sage-dark"><Users size={11} /> Partagée</span>}
+                </span>
                 <span className="block text-sm text-muted">
                   {c.total === 0 ? 'Vide' : c.left === 0 ? 'Tout est pris ✓' : `${c.left} article${c.left > 1 ? 's' : ''} à prendre`}
                 </span>
