@@ -37,6 +37,9 @@ jobs:
         run: bash tests/regles/telecharger-emulateur.sh
       - run: npm ci
       - run: npm run test:regles
+      # Partage en direct : deux téléphones simulés (Alice et Bob) contre l'émulateur, avec les vraies règles
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:partage
 
   build:
     needs: regles
