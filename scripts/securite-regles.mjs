@@ -35,6 +35,34 @@ export function trouverEndroitsDangereux(texte) {
   return chercher(texte, DANGEREUX, (l) => l.replace(/(^|\s)\/\/.*$/, ''));
 }
 
+// Caractères invisibles : ils cachent du code ou trompent la lecture (Trojan Source : texte inversé ; GlassWorm : programme
+// caché en sélecteurs de variante ; « remplisseur coréen » utilisé comme fausse variable). Écrits ici en \u pour rester visibles.
+const INVISIBLES = /[\u00AD\u034F\u061C\u115F\u1160\u180E\u200B-\u200F\u2028-\u202E\u2060-\u2064\u2066-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/gu;
+const EMOJI = /\p{Extended_Pictographic}|\p{Emoji_Modifier}/u;
+
+/** Le caractère invisible est-il normal ici ? (emoji en couleur, emoji composé, drapeau, BOM en tout début) */
+function invisibleNormal(texte, i, c) {
+  const avant = [...texte.slice(Math.max(0, i - 2), i)].pop() ?? '';
+  const apres = [...texte.slice(i + c.length, i + c.length + 2)][0] ?? '';
+  if (c === '\uFEFF') return i === 0;
+  if (c === '\uFE0F' || c === '\uFE0E') return EMOJI.test(avant) || (/[0-9#*]/.test(avant) && apres === '\u20E3');
+  if (c === '\u200D') return (EMOJI.test(avant) || avant === '\uFE0F') && EMOJI.test(apres);
+  return false;
+}
+
+/** Les lignes qui contiennent un caractère invisible suspect : [{ ligne, type }]. */
+export function trouverInvisibles(texte) {
+  const t = String(texte);
+  const trouve = [];
+  for (const m of t.matchAll(INVISIBLES)) {
+    if (invisibleNormal(t, m.index, m[0])) continue;
+    const ligne = t.slice(0, m.index).split('\n').length;
+    if (trouve.at(-1)?.ligne === ligne) continue;
+    trouve.push({ ligne, type: `caractère invisible U+${m[0].codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}` });
+  }
+  return trouve;
+}
+
 function chercher(texte, regles, nettoyer) {
   const trouve = [];
   String(texte).split('\n').forEach((brute, i) => {
