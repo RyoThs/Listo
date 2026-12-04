@@ -3,9 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft, ShoppingCart, SlidersHorizontal, Pencil, Send } from 'lucide-react';
 import { db } from '../../db/db';
 import { getActiveItems, getFavoriteForList } from '../../db/actions';
-import { sortItems, groupByCategory } from '../../lib/sort';
+import { sortItems } from '../../lib/sort';
 import { computeBudget } from '../../lib/budget';
-import { getCategory } from '../../lib/categories';
 import { formatPrice } from '../../lib/format';
 import { buildListText, shareText } from '../../lib/shareText';
 import { appUrl, buildListLink } from '../../lib/listLink';
@@ -20,14 +19,13 @@ import { TripSummarySheet } from '../store-mode/TripSummarySheet';
 import { useFinishShopping } from '../store-mode/useFinishShopping';
 import { FavoritesQuickAdd } from '../favorites/FavoritesQuickAdd';
 import { RecipesButton } from '../recipes/RecipesButton';
-import { ItemRow } from './ItemRow';
-import { SortableItems } from './SortableItems';
+import { PendingItems, DoneItems } from './ItemSections';
 import { ItemEditorSheet } from './ItemEditorSheet';
 import { AddItemBar } from './AddItemBar';
 import { ListOptionsSheet } from './ListOptionsSheet';
 import { LiveShareSheet } from '../share/LiveShareSheet';
 import { SyncLine } from '../share/SyncLine';
-import type { ShoppingItem, SortMode } from '../../types';
+import type { ShoppingItem } from '../../types';
 
 /** L'écran d'une liste. Chaque zone (budget, articles, barre d'ajout) a sa propre cloison anti-panne. */
 export function ListScreen({ listId }: { listId: string }) {
@@ -127,52 +125,5 @@ export function ListScreen({ listId }: { listId: string }) {
         shared={!!list.shareId} onLiveShare={() => setLiveShare(true)} />
       <LiveShareSheet open={liveShare} listId={listId} onClose={() => setLiveShare(false)} />
     </div>
-  );
-}
-
-type RowProps = { storeMode: boolean; onEdit: (i: ShoppingItem) => void };
-
-/** Les articles encore à prendre, selon le tri choisi. */
-function PendingItems({ items, pending, mode, storeMode, onEdit }: RowProps & { items: ShoppingItem[]; pending: ShoppingItem[]; mode: SortMode }) {
-  if (!pending.length) {
-    return (
-      <div className="rounded-2xl border border-dashed border-line p-8 text-center text-muted">
-        {items.length ? 'Tout est dans le panier 🎉' : 'Liste vide. Ajoute un article en bas, ou dicte-le avec le micro.'}
-      </div>
-    );
-  }
-  if (mode === 'custom' && !storeMode) return <SortableItems items={pending} storeMode={storeMode} onEdit={onEdit} />;
-  if (mode === 'alpha') return <ItemList items={pending} storeMode={storeMode} onEdit={onEdit} />;
-  return groupByCategory(pending).map((g) => {
-    const c = getCategory(g.category);
-    return (
-      <section key={g.category} className="mb-3">
-        <h3 className="mb-1.5 flex items-center gap-2 px-1 text-xs font-semibold tracking-wider text-muted uppercase">
-          <c.icon size={14} style={{ color: c.color }} /> {c.label}
-        </h3>
-        <ItemList items={g.items} storeMode={storeMode} onEdit={onEdit} />
-      </section>
-    );
-  });
-}
-
-/** Les articles déjà dans le panier : grisés en bas, ou masqués (juste le nombre). */
-function DoneItems({ done, display, storeMode, onEdit }: RowProps & { done: ShoppingItem[]; display: 'dim' | 'hide' }) {
-  if (!done.length) return null;
-  const n = done.length, s = n > 1 ? 's' : '';
-  if (display === 'hide') return <p className="mt-4 text-center text-sm text-muted">{n} article{s} pris (masqué{s})</p>;
-  return (
-    <section className="mt-5">
-      <h3 className="mb-1.5 px-1 text-xs font-semibold tracking-wider text-muted uppercase">Dans le panier ({n})</h3>
-      <ItemList items={done} storeMode={storeMode} dimmed onEdit={onEdit} />
-    </section>
-  );
-}
-
-function ItemList({ items, storeMode, dimmed, onEdit }: RowProps & { items: ShoppingItem[]; dimmed?: boolean }) {
-  return (
-    <ul className="overflow-hidden rounded-2xl border border-line">
-      {items.map((i) => <ItemRow key={i.id} item={i} storeMode={storeMode} dimmed={dimmed} onEdit={onEdit} />)}
-    </ul>
   );
 }

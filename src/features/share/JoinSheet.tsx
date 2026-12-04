@@ -1,7 +1,7 @@
-import { Users, Info } from 'lucide-react';
+import { Users } from 'lucide-react';
 import { Sheet } from '../../components/ui/Sheet';
 import { Button } from '../../components/ui/Button';
-import { isStandalone } from '../../lib/device';
+import { InstalledAppHint } from '../received/InstalledAppHint';
 import { useShareActions } from './useShareActions';
 
 type Invite = { pid: string; code: string };
@@ -28,12 +28,7 @@ function Join({ invite, onClose }: { invite: Invite; onClose: () => void }) {
       <Button className="w-full" disabled={busy} onClick={() => void go()}>
         <Users size={18} /> {busy ? 'Connexion…' : 'Rejoindre la liste'}
       </Button>
-      {!isStandalone() && (
-        <p className="flex gap-2 rounded-2xl bg-[#FBF0DC] p-3 text-sm text-[#7A5512]">
-          <Info size={18} className="mt-0.5 shrink-0" />
-          <span>Tu as LISTO sur ton écran d’accueil ? Ici, la liste sera rejointe dans le navigateur. Pour l’avoir dans l’appli : copie le lien, ouvre LISTO, touche « Nouvelle liste » puis « Coller une liste reçue ».</span>
-        </p>
-      )}
+      <InstalledAppHint what="la liste sera rejointe" />
       <Button variant="ghost" className="w-full" onClick={onClose}>Non merci</Button>
     </div>
   );

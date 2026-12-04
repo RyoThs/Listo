@@ -123,7 +123,6 @@ test('Alice et Bob voient la même liste, en direct, même après une coupure r�
   await bob.getByRole('button', { name: 'Retour aux listes' }).click();
   await expect(bob.getByRole('img', { name: 'Partagée avec 2 personnes' })).toBeVisible();
   await expect(bob.getByRole('img', { name: 'Partagée avec 2 personnes' })).toHaveText('2');
-  if (process.env.CAPTURE_PARTAGE) await bob.screenshot({ path: process.env.CAPTURE_PARTAGE });
 
   expect((alice as any).erreurs).toEqual([]);
   expect((bob as any).erreurs).toEqual([]);
