@@ -5,7 +5,7 @@
 // (tests/securite.test.ts, npm run test:regles) et par Claude à la lecture de la demande de fusion.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { trouverSecrets, trouverEndroitsDangereux, verdictAudit, verdictCsp } from './securite-regles.mjs';
+import { trouverSecrets, trouverEndroitsDangereux, trouverInvisibles, verdictAudit, verdictCsp } from './securite-regles.mjs';
 
 const resultats = [];
 const noter = (ok, message, details = []) => resultats.push({ ok, message, details });
@@ -19,6 +19,14 @@ for (const f of fichiersSuivis.filter(lisible)) {
   for (const s of trouverSecrets(readFileSync(f, 'utf8'))) secrets.push(`${f}:${s.ligne} (${s.type})`);
 }
 noter(secrets.length === 0, `Secrets : ${secrets.length}`, secrets);
+
+// 1 bis. Caractères invisibles dans tous les fichiers suivis (code caché, texte inversé, fausses variables)
+const invisibles = [];
+for (const f of fichiersSuivis.filter(lisible)) {
+  if (!existsSync(f)) continue;
+  for (const s of trouverInvisibles(readFileSync(f, 'utf8'))) invisibles.push(`${f}:${s.ligne} (${s.type})`);
+}
+noter(invisibles.length === 0, `Caractères invisibles : ${invisibles.length}`, invisibles);
 
 // 2. Dépendances (npm audit sort en erreur quand il trouve une faille : on lit quand même son résultat)
 let audit = null;

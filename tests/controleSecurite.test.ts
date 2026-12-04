@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 // @ts-expect-error : fichier JavaScript lu par Node dans GitHub (pas de types)
-import { trouverSecrets, trouverEndroitsDangereux, verdictAudit, verdictCsp } from '../scripts/securite-regles.mjs';
+import { trouverSecrets, trouverEndroitsDangereux, trouverInvisibles, verdictAudit, verdictCsp } from '../scripts/securite-regles.mjs';
 
 // Contrôle de sécurité automatique (lancé par GitHub avant chaque fusion et mise en ligne).
 // On vérifie ici que chaque règle attrape bien ce qu'elle doit, et laisse passer le reste.
@@ -62,5 +62,32 @@ describe('6. CSP de la page construite', () => {
     expect(verdictCsp(page("script-src 'self' 'unsafe-inline'")).ok).toBe(false);
     expect(verdictCsp(page("script-src 'self' 'unsafe-eval'")).ok).toBe(false);
     expect(verdictCsp(page("script-src *")).ok).toBe(false);
+  });
+});
+
+describe('1 bis. Caractères invisibles (Trojan Source, GlassWorm, fausses variables)', () => {
+  it('attrape chaque caractère invisible caché dans le code', () => {
+    const caches = ['\u200B', '\u200C', '\u200E', '\u200F', '\u202A', '\u202E', '\u2060', '\u2066', '\u2069', '\u00AD',
+      '\u3164', '\u115F', '\u1160', '\uFFA0', '\u180E', '\u034F', '\u061C', '\u2028', '\uFE00',
+      '\u{E0001}', '\u{E0041}', '\u{E0100}', '\u{E01EF}'];
+    for (const c of caches) {
+      const trouve = trouverInvisibles(`const a = 1;\nconst b${c} = 2;`);
+      expect(trouve, `U+${c.codePointAt(0)!.toString(16).toUpperCase()}`).toEqual([{ ligne: 2, type: expect.stringContaining('U+') }]);
+    }
+  });
+  it('attrape le code caché en sélecteurs de variante (ruse GlassWorm), même après une lettre', () => {
+    expect(trouverInvisibles('const s = `a\uFE0F\uFE0E\uFE0F`;')).toHaveLength(1);
+    expect(trouverInvisibles('x\uFE0F')).toHaveLength(1);
+  });
+  it('attrape la marque d’ordre d’octets (BOM) au milieu d’un fichier', () => {
+    expect(trouverInvisibles('a\uFEFFb')).toHaveLength(1);
+  });
+  it('laisse passer les emojis normaux, les espaces insécables français et la BOM en tout début', () => {
+    const normal = ['⚙\uFE0F Réglages', '❤\uFE0F', '1\uFE0F\u20E3', '👨\u200D👩\u200D👧', '👍🏽', '🏳\uFE0F\u200D🌈',
+      'Prix\u00A0:', 'l’instant\u202F!', '« liste »', '\uFEFFdébut'];
+    for (const t of normal) expect(trouverInvisibles(t), t).toEqual([]);
+  });
+  it('attrape une liaison invisible (ZWJ) qui ne relie pas deux emojis', () => {
+    expect(trouverInvisibles('const a\u200Db = 1;')).toHaveLength(1);
   });
 });
