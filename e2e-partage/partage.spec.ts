@@ -119,9 +119,11 @@ test('Alice et Bob voient la même liste, en direct, même après une coupure r�
   await expect(alice.getByRole('button', { name: 'Cocher Beurre' })).toBeVisible(VITE);
   await expect(bob.getByRole('button', { name: 'Partage en direct', exact: true })).toContainText('à jour', VITE);
 
-  // Accueil de Bob : la liste porte le badge « Partagée »
+  // Accueil de Bob : pastille 👥 2 dans le coin de l'icône de la liste (Alice + Bob)
   await bob.getByRole('button', { name: 'Retour aux listes' }).click();
-  await expect(bob.getByText('Partagée', { exact: true })).toBeVisible();
+  await expect(bob.getByRole('img', { name: 'Partagée avec 2 personnes' })).toBeVisible();
+  await expect(bob.getByRole('img', { name: 'Partagée avec 2 personnes' })).toHaveText('2');
+  if (process.env.CAPTURE_PARTAGE) await bob.screenshot({ path: process.env.CAPTURE_PARTAGE });
 
   expect((alice as any).erreurs).toEqual([]);
   expect((bob as any).erreurs).toEqual([]);

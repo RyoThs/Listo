@@ -4,7 +4,7 @@ import { countMembers, createShare, deleteShare, joinShare, leaveShare, pullItem
 import { db } from '../../db/db';
 import { getActiveItems } from '../../db/items';
 import {
-  applyHeader, applyRemote, collectOutgoing, createListFromLive, dropOps, forgetSent, markShared, setCursor, sharedLists, unmarkShared,
+  applyHeader, applyRemote, collectOutgoing, createListFromLive, dropOps, forgetSent, markShared, setCursor, setMembers, sharedLists, unmarkShared,
 } from '../../db/liveShare';
 import type { ShoppingList } from '../../types';
 
@@ -47,7 +47,9 @@ export async function inviteLinkFor(listId: string, d: ShareDeps): Promise<strin
 export async function memberCount(listId: string, d: ShareDeps): Promise<number | null> {
   const l = await db.lists.get(listId);
   if (!l?.shareId) return null;
-  return countMembers(d.cfg, await session(d), l.shareId, d.f);
+  const n = await countMembers(d.cfg, await session(d), l.shareId, d.f);
+  await setMembers(listId, n);
+  return n;
 }
 
 /** Met la liste en ligne et rend le lien d'invitation (déjà partagée = le même lien). */
@@ -61,7 +63,7 @@ export async function startSharing(listId: string, d: ShareDeps): Promise<string
   const startedAt = Date.now();
   const items = await getActiveItems(listId);
   await createShare(d.cfg, s, pid, code, { title: list.title, color: list.color, icon: list.icon }, items, d.f);
-  await markShared(listId, { shareId: pid, owner: true, code });
+  await markShared(listId, { shareId: pid, owner: true, code, members: 1 });
   await forgetSent([listId, ...items.map((i) => i.id)], startedAt);
   return buildInviteLink(d.appUrl, pid, code);
 }
@@ -74,7 +76,8 @@ export async function joinFromInvite(invite: { pid: string; code: string }, d: S
   await joinShare(d.cfg, s, invite.pid, invite.code, d.f);
   const header = await readHeader(d.cfg, s, invite.pid, d.f);
   const { items, cursor } = await pullItems(d.cfg, s, invite.pid, undefined, d.f);
-  return createListFromLive(header, items, { shareId: invite.pid, owner: header.owner, code: invite.code }, cursor);
+  const members = await countMembers(d.cfg, s, invite.pid, d.f);
+  return createListFromLive(header, items, { shareId: invite.pid, owner: header.owner, code: invite.code, members }, cursor);
 }
 
 const isOffline = (e: unknown) => e instanceof TypeError || (e instanceof DOMException && (e.name === 'TimeoutError' || e.name === 'AbortError'));
@@ -112,6 +115,7 @@ export async function syncShares(d: ShareDeps, opts: { listIds?: string[]; withH
         if (opts.withHeader !== false) {
           const h = await readHeader(d.cfg, s, l.shareId!, d.f);
           if (await applyHeader(l.id, h)) result.changed++;
+          await setMembers(l.id, await countMembers(d.cfg, s, l.shareId!, d.f)); // pastille de l'accueil
         }
         const { items, cursor } = await pullItems(d.cfg, s, l.shareId!, l.shareCursor, d.f);
         result.changed += await applyRemote(l.id, items);
