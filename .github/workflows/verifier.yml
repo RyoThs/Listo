@@ -25,3 +25,24 @@ jobs:
       - run: npm run build
       # Contrôle de sécurité automatique : secrets, failles des modules, endroits dangereux, CSP
       - run: npm run securite
+
+  # Règles de la base attaquées + partage en direct entre deux téléphones, dans l'émulateur Firestore (aucune vraie donnée).
+  regles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Télécharger l'émulateur Firestore (version figée, empreinte vérifiée)
+        run: bash tests/regles/telecharger-emulateur.sh
+      - run: npm ci
+      - run: npm run test:regles
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:partage

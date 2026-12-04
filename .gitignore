@@ -6,5 +6,6 @@ dev-dist
 *.log
 *.tsbuildinfo
 dist-e2e
+dist-e2e-partage
 test-results
 playwright-report

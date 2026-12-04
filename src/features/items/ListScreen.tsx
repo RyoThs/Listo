@@ -25,6 +25,8 @@ import { SortableItems } from './SortableItems';
 import { ItemEditorSheet } from './ItemEditorSheet';
 import { AddItemBar } from './AddItemBar';
 import { ListOptionsSheet } from './ListOptionsSheet';
+import { LiveShareSheet } from '../share/LiveShareSheet';
+import { SyncLine } from '../share/SyncLine';
 import type { ShoppingItem, SortMode } from '../../types';
 
 /** L'écran d'une liste. Chaque zone (budget, articles, barre d'ajout) a sa propre cloison anti-panne. */
@@ -37,6 +39,7 @@ export function ListScreen({ listId }: { listId: string }) {
   const [options, setOptions] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [pickingFavorite, setPickingFavorite] = useState(false);
+  const [liveShare, setLiveShare] = useState(false);
 
   const shopping = useFinishShopping(list, items);
 
@@ -86,6 +89,7 @@ export function ListScreen({ listId }: { listId: string }) {
           <ShoppingCart size={16} /> <span className="max-[400px]:sr-only">Magasin</span>
         </button>
       </header>
+      {list.shareId && <ErrorBoundary name="Partage"><SyncLine listId={listId} onOpen={() => setLiveShare(true)} /></ErrorBoundary>}
 
       <main className="flex-1 px-3 pb-40">
         <ErrorBoundary name="Budget">
@@ -119,7 +123,9 @@ export function ListScreen({ listId }: { listId: string }) {
       <ListEditorSheet open={renaming} list={list} onClose={() => setRenaming(false)} />
       <FavoritePickerSheet open={pickingFavorite} listId={listId} onClose={() => setPickingFavorite(false)} />
       <ListOptionsSheet open={options} onClose={() => setOptions(false)} listId={listId} listTitle={list.title} mode={mode}
-        itemCount={items.length} doneCount={done.length} hasFavorite={!!favorite} onPickFavorite={() => setPickingFavorite(true)} />
+        itemCount={items.length} doneCount={done.length} hasFavorite={!!favorite} onPickFavorite={() => setPickingFavorite(true)}
+        shared={!!list.shareId} onLiveShare={() => setLiveShare(true)} />
+      <LiveShareSheet open={liveShare} listId={listId} onClose={() => setLiveShare(false)} />
     </div>
   );
 }

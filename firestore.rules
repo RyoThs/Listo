@@ -54,6 +54,68 @@ service cloud.firestore {
         && request.resource.data.n is int && request.resource.data.quand is int;
       allow read, update, delete: if false;
     }
+    // Partage en direct (v0.18.0) : partages/{pid} = { t, c, i, code, par, cree } ; membres/{uid} = { code, depuis } ;
+    // articles/{aid} = { n, q, u, r, no, p?, k, o, s, m, par }. On devient membre seulement en connaissant le code
+    // (32 caractères, il voyage dans le lien d'invitation). Seuls les membres lisent et écrivent ; la date « m » est
+    // toujours celle du serveur. Un membre ne change jamais le code ni le créateur ; seule la créatrice (« par »)
+    // supprime pour tout le monde. Personne ne peut lister tous les partages.
+    function moi() { return request.auth != null; }
+    function partageDoc(pid) { return /databases/$(database)/documents/partages/$(pid); }
+    function estMembre(pid) {
+      return moi() && exists(/databases/$(database)/documents/partages/$(pid)/membres/$(request.auth.uid));
+    }
+    // Pour écrire un article : membre APRÈS l'envoi (la création envoie la liste, ma fiche membre et les articles d'un coup ;
+    // la fiche membre, elle, exige toujours le bon code).
+    function estMembreApres(pid) {
+      return moi() && existsAfter(/databases/$(database)/documents/partages/$(pid)/membres/$(request.auth.uid));
+    }
+    function estCreateur(pid) { return moi() && get(partageDoc(pid)).data.par == request.auth.uid; }
+    function enteteOk(d) {
+      return d.t is string && d.t.size() >= 1 && d.t.size() <= 60
+        && d.c is string && d.c.size() <= 20 && d.i is string && d.i.size() <= 30;
+    }
+    match /partages/{pid} {
+      allow get: if estMembre(pid);
+      allow list: if false;
+      allow create: if moi() && pid.size() <= 40
+        && request.resource.data.keys().hasOnly(['t', 'c', 'i', 'code', 'par', 'cree'])
+        && enteteOk(request.resource.data)
+        && request.resource.data.code is string && request.resource.data.code.matches('^[0-9a-f]{32}$')
+        && request.resource.data.par == request.auth.uid && request.resource.data.cree is int
+        && existsAfter(/databases/$(database)/documents/partages/$(pid)/membres/$(request.auth.uid));
+      allow update: if estMembre(pid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['t', 'c', 'i'])
+        && enteteOk(request.resource.data);
+      allow delete: if estCreateur(pid);
+
+      match /membres/{uid} {
+        allow read: if estMembre(pid);
+        allow create: if moi() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['code', 'depuis'])
+          && request.resource.data.depuis is int
+          && request.resource.data.code == getAfter(partageDoc(pid)).data.code;
+        allow update: if false;
+        allow delete: if moi() && (request.auth.uid == uid || estCreateur(pid));
+      }
+
+      match /articles/{aid} {
+        function articleOk(d) {
+          return d.keys().hasOnly(['n', 'q', 'u', 'r', 'no', 'p', 'k', 'o', 's', 'm', 'par'])
+            && d.keys().hasAll(['n', 'q', 'u', 'r', 'no', 'k', 'o', 's', 'm', 'par'])
+            && d.n is string && d.n.size() >= 1 && d.n.size() <= 80
+            && d.q is number && d.q >= 0 && d.q <= 100000
+            && d.u in ['', 'unité', 'kg', 'g', 'L']
+            && d.r is string && d.r.size() <= 20
+            && d.no is string && d.no.size() <= 80
+            && (!('p' in d) || (d.p is number && d.p >= 0 && d.p <= 100000))
+            && d.k is bool && d.s is bool && d.o is number
+            && d.m == request.time && d.par == request.auth.uid;
+        }
+        allow read: if estMembre(pid);
+        allow create, update: if aid.size() <= 40 && estMembreApres(pid) && articleOk(request.resource.data);
+        allow delete: if estCreateur(pid);
+      }
+    }
     // tout le reste est interdit
     match /{autre=**} {
       allow read, write: if false;

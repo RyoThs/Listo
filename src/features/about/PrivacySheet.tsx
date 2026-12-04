@@ -7,8 +7,12 @@ function PrivacyText() {
   return (
     <div className="space-y-3 pb-4 text-[15px] leading-relaxed">
       <p><strong>Sans compte, tes listes restent sur ton téléphone.</strong> LISTO n’envoie alors jamais tes listes, tes articles, tes prix ni tes cartes sur Internet.</p>
-      <p>Elles partent seulement si tu le décides : sauvegarde (un fichier que tu gardes), partage d’une liste par message.</p>
+      <p>Elles partent seulement si tu le décides : sauvegarde (un fichier que tu gardes), partage d’une liste par message ou en direct.</p>
       <p>Pour un produit scanné, LISTO demande son nom à Open Food Facts (seulement le code-barres). Pour une recette du monde, il interroge TheMealDB.</p>
+      <h3 className="pt-2 font-bold">Partage en direct d’une liste (facultatif)</h3>
+      <p>Si tu partages une liste en direct (Options de la liste → « Partager en direct »), <strong>cette liste seulement</strong> est rangée en ligne chez Google Firebase (serveurs en Europe) : son nom, sa couleur, et pour chaque article le nom, la quantité, l’unité, le rayon, la note, le prix, coché ou non. Tes autres listes restent sur ton téléphone.</p>
+      <p>Pas d’e-mail ni de nom : chaque téléphone reçoit un numéro anonyme tiré au hasard. Seules les personnes qui ont le lien d’invitation peuvent voir et modifier la liste : envoie-le seulement à tes proches.</p>
+      <p>Pour arrêter : « Arrêter le partage sur ce téléphone ». La personne qui a créé le partage peut aussi « Supprimer pour tout le monde » : la liste en ligne est alors effacée (chaque téléphone garde sa copie).</p>
       <h3 className="pt-2 font-bold">Compte et sauvegarde automatique (facultatif)</h3>
       <p>Si tu crées un compte (⚙️ Sauvegarde), LISTO range une copie de tes données (listes, articles, prix, favoris, packs, cartes de fidélité, courses passées) en ligne, chez Google Firebase (serveurs en Europe), pour que tu les retrouves sur un autre téléphone. Seul ton compte peut la lire. Ton e-mail sert uniquement à te connecter.</p>
       <p>Pour tout effacer : ⚙️ Sauvegarde → « Supprimer mon compte ». La sauvegarde en ligne et le compte sont effacés ; tes listes restent sur ton téléphone.</p>

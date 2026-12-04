@@ -1,7 +1,7 @@
 {
   "name": "listo",
   "private": true,
-  "version": "0.17.0",
+  "version": "0.18.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -11,6 +11,7 @@
     "icons": "node scripts/make-icons.mjs",
     "test:regles": "node tests/regles/lancer.mjs tests/regles/attaques-regles.cjs",
     "e2e": "playwright test",
+    "test:partage": "node tests/regles/lancer.mjs --run npx playwright test -c playwright.partage.config.ts",
     "securite": "node scripts/controle-securite.mjs"
   },
   "dependencies": {

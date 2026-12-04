@@ -20,5 +20,9 @@ for (let i = 0; i < 120 && !pret; i++) {
   try { pret = (await fetch('http://127.0.0.1:8089/')).ok; } catch { await new Promise((r) => setTimeout(r, 500)); }
 }
 if (!pret) { arreter(); console.error('L’émulateur Firestore n’a pas démarré'); process.exit(2); }
-const t = spawn(process.execPath, ['--test', '--test-force-exit', ...process.argv.slice(2)], { stdio: 'inherit' });
+// « --run commande… » : lance une autre commande pendant que l'émulateur tourne (essais Playwright du partage en direct).
+const args = process.argv.slice(2);
+const t = args[0] === '--run'
+  ? spawn(args[1], args.slice(2), { stdio: 'inherit', shell: process.platform === 'win32' })
+  : spawn(process.execPath, ['--test', '--test-force-exit', ...args], { stdio: 'inherit' });
 t.on('exit', (code) => { arreter(); process.exit(code ?? 1); });

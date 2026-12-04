@@ -102,3 +102,98 @@ if (APP === 'fluxe') {
     assert.ok(await passe(setDoc(doc(qui('bob'), 'clubs/c1/avis/abc_bob'), { m: 'Presse', k: 'absent', u: 'bob', t: 1 })), 'un avis valide doit passer');
   });
 }
+
+if (APP === 'listo') {
+  // Partage en direct (v0.18.0) : partages/{pid} + membres/{uid} + articles/{aid}. Entrer = connaître le code du lien.
+  const { writeBatch, serverTimestamp, getDocs: lireTout } = require('firebase/firestore');
+  const CODE = 'a'.repeat(32);
+  const partage = { t: 'Courses', c: '#5B8C6E', i: 'basket', code: CODE, par: 'alice', cree: 1 };
+  const article = (par) => ({ n: 'Lait', q: 2, u: '', r: 'dairy', no: '', k: false, o: 0, s: false, m: serverTimestamp(), par });
+  const creer = async (db, uid, pid, p = partage) => {
+    const b = writeBatch(db);
+    b.set(doc(db, `partages/${pid}`), { ...p, par: uid });
+    b.set(doc(db, `partages/${pid}/membres/${uid}`), { code: p.code, depuis: 1 });
+    return b.commit();
+  };
+
+  test('H1. Partage : créer une liste partagée (à son nom seulement, avec un code solide)', async () => {
+    assert.ok(await passe(creer(qui('alice'), 'alice', 'p1')), 'Alice doit pouvoir partager une liste');
+    assert.strictEqual(await passe(creer(anonyme(), 'anonyme', 'p2')), false, 'partage créé sans identité');
+    assert.strictEqual(await passe(setDoc(doc(qui('bob'), 'partages/p3'), { ...partage, par: 'alice' })), false, 'partage créé au nom d\'Alice');
+    assert.strictEqual(await passe(creer(qui('bob'), 'bob', 'p4', { ...partage, code: 'court' })), false, 'code trop court accepté');
+    assert.strictEqual(await passe(creer(qui('bob'), 'bob', 'p5', { ...partage, role: 'admin' })), false, 'champ en plus accepté');
+    assert.strictEqual(await passe(creer(qui('bob'), 'bob', 'p6', { ...partage, t: 'x'.repeat(61) })), false, 'titre géant accepté');
+    // Comme l'appli : la liste, ma fiche membre ET les articles dans le même envoi
+    const db = qui('alice');
+    const b = writeBatch(db);
+    b.set(doc(db, 'partages/p7'), partage);
+    b.set(doc(db, 'partages/p7/membres/alice'), { code: CODE, depuis: 1 });
+    b.set(doc(db, 'partages/p7/articles/x1'), article('alice'));
+    assert.ok(await passe(b.commit()), 'création avec les articles en un seul envoi refusée');
+    // Mais un article glissé dans un envoi sans le bon code reste refusé
+    await creer(qui('alice'), 'alice', 'p8');
+    const bob = qui('bob');
+    const b2 = writeBatch(bob);
+    b2.set(doc(bob, 'partages/p8/membres/bob'), { code: 'f'.repeat(32), depuis: 1 });
+    b2.set(doc(bob, 'partages/p8/articles/x1'), article('bob'));
+    assert.strictEqual(await passe(b2.commit()), false, 'article + faux code dans le même envoi accepté');
+  });
+
+  test('H2. Partage : entrer seulement avec le bon code ; un inconnu ne voit rien', async () => {
+    await creer(qui('alice'), 'alice', 'q1');
+    const bob = qui('bob');
+    assert.strictEqual(await passe(getDoc(doc(bob, 'partages/q1'))), false, 'Bob lit sans être membre');
+    assert.strictEqual(await passe(getDocs(collection(bob, 'partages'))), false, 'liste de tous les partages lisible');
+    assert.strictEqual(await passe(setDoc(doc(bob, 'partages/q1/membres/bob'), { code: 'b'.repeat(32), depuis: 1 })), false, 'entré avec un faux code');
+    assert.strictEqual(await passe(setDoc(doc(bob, 'partages/q1/membres/carole'), { code: CODE, depuis: 1 })), false, 'Bob fait entrer Carole à sa place');
+    assert.strictEqual(await passe(setDoc(doc(bob, 'partages/q1/articles/x1'), article('bob'))), false, 'article écrit sans être membre');
+    assert.ok(await passe(setDoc(doc(bob, 'partages/q1/membres/bob'), { code: CODE, depuis: 1 })), 'Bob doit entrer avec le bon code');
+    assert.ok(await passe(getDoc(doc(bob, 'partages/q1'))), 'Bob membre doit lire la liste');
+    assert.strictEqual(await passe(getDoc(doc(qui('carole'), 'partages/q1'))), false, 'Carole (pas membre) lit');
+  });
+
+  test('H3. Partage : articles écrits par les membres, vérifiés champ par champ', async () => {
+    await creer(qui('alice'), 'alice', 'r1');
+    const a = qui('alice');
+    assert.ok(await passe(setDoc(doc(a, 'partages/r1/articles/x1'), article('alice'))), 'Alice doit ajouter un article');
+    assert.ok(await passe(lireTout(collection(a, 'partages/r1/articles'))), 'Alice doit lire les articles');
+    assert.strictEqual(await passe(lireTout(collection(qui('bob'), 'partages/r1/articles'))), false, 'Bob (pas membre) lit les articles');
+    assert.strictEqual(await passe(setDoc(doc(a, 'partages/r1/articles/x2'), article('bob'))), false, 'article signé au nom de Bob');
+    assert.strictEqual(await passe(setDoc(doc(a, 'partages/r1/articles/x3'), { ...article('alice'), m: 5 })), false, 'date inventée par le téléphone acceptée');
+    assert.strictEqual(await passe(setDoc(doc(a, 'partages/r1/articles/x4'), { ...article('alice'), n: 'x'.repeat(81) })), false, 'nom de 81 caractères accepté');
+    assert.strictEqual(await passe(setDoc(doc(a, 'partages/r1/articles/x5'), { ...article('alice'), q: 'beaucoup' })), false, 'quantité qui n\'est pas un nombre acceptée');
+    assert.strictEqual(await passe(setDoc(doc(a, 'partages/r1/articles/x6'), { ...article('alice'), u: 'tonne' })), false, 'unité inventée acceptée');
+    assert.strictEqual(await passe(setDoc(doc(a, 'partages/r1/articles/x7'), { ...article('alice'), pirate: '<script>' })), false, 'champ en plus accepté');
+    assert.strictEqual(await passe(setDoc(doc(a, 'partages/r1/articles/x8'), { ...article('alice'), p: -3 })), false, 'prix négatif accepté');
+    assert.ok(await passe(setDoc(doc(a, 'partages/r1/articles/x9'), { ...article('alice'), p: 2.5, u: 'kg', no: 'bio' })), 'article complet valide doit passer');
+  });
+
+  test('H4. Partage : un membre ne change pas le code, ne supprime pas tout, ne chasse personne', async () => {
+    await creer(qui('alice'), 'alice', 's1');
+    const bob = qui('bob');
+    await setDoc(doc(bob, 'partages/s1/membres/bob'), { code: CODE, depuis: 1 });
+    await setDoc(doc(qui('alice'), 'partages/s1/articles/x1'), article('alice'));
+    assert.ok(await passe(updateDoc(doc(bob, 'partages/s1'), { t: 'Courses du week-end' })), 'un membre doit pouvoir renommer');
+    assert.strictEqual(await passe(updateDoc(doc(bob, 'partages/s1'), { code: 'c'.repeat(32) })), false, 'Bob change le code');
+    assert.strictEqual(await passe(updateDoc(doc(bob, 'partages/s1'), { par: 'bob' })), false, 'Bob se déclare créateur');
+    assert.strictEqual(await passe(deleteDoc(doc(bob, 'partages/s1'))), false, 'Bob supprime le partage');
+    assert.strictEqual(await passe(deleteDoc(doc(bob, 'partages/s1/articles/x1'))), false, 'Bob efface pour de bon un article');
+    assert.strictEqual(await passe(deleteDoc(doc(bob, 'partages/s1/membres/alice'))), false, 'Bob chasse Alice');
+    assert.strictEqual(await passe(updateDoc(doc(bob, 'partages/s1/membres/bob'), { depuis: 2 })), false, 'fiche membre modifiée');
+    assert.ok(await passe(deleteDoc(doc(bob, 'partages/s1/membres/bob'))), 'Bob doit pouvoir quitter');
+    assert.strictEqual(await passe(getDoc(doc(bob, 'partages/s1'))), false, 'Bob lit encore après être parti');
+  });
+
+  test('H5. Partage : la créatrice supprime tout pour tout le monde', async () => {
+    await creer(qui('alice'), 'alice', 'u1');
+    await setDoc(doc(qui('bob'), 'partages/u1/membres/bob'), { code: CODE, depuis: 1 });
+    const a = qui('alice');
+    await setDoc(doc(a, 'partages/u1/articles/x1'), article('alice'));
+    assert.ok(await passe(deleteDoc(doc(a, 'partages/u1/articles/x1'))), 'Alice doit effacer les articles');
+    const b = writeBatch(a);
+    b.delete(doc(a, 'partages/u1/membres/bob'));
+    b.delete(doc(a, 'partages/u1/membres/alice'));
+    b.delete(doc(a, 'partages/u1'));
+    assert.ok(await passe(b.commit()), 'Alice doit tout supprimer d\'un coup');
+  });
+}
