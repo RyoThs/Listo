@@ -25,7 +25,8 @@ Listes de courses intelligentes, installables sur **Android** et **iPhone**, qui
 - **Annuler** : après une suppression (article, articles pris, liste, favori), un bandeau « Annuler » reste 6 secondes.
 - **Compte facultatif et sauvegarde automatique** (⚙️ Sauvegarde) : avec un compte (e-mail + mot de passe), tout est sauvegardé en ligne tout seul (Firebase, Europe) ; sur un nouveau téléphone, se connecter suffit pour tout récupérer (fusion, rien d'effacé). Mot de passe oublié, « Supprimer mon compte ».
 - **Sauvegarde** (⚙️ sur l'accueil) : exporter dans un fichier (`listo-sauvegarde-AAAA-MM-JJ.json`) et importer sur un autre téléphone. L'import fusionne sans rien effacer (la version la plus récente gagne) et vérifie le fichier. Point orange sur ⚙️ après 14 jours sans sauvegarde.
-- Hors ligne complet (service worker + base IndexedDB). Changements notés dans une file d'attente pour le futur partage en famille.
+- **Partage en direct** (Options de la liste → « Partager en direct avec ma famille ») : un lien d'invitation, sans compte ni e-mail ; un article ajouté ou coché apparaît chez les autres en quelques secondes ; sans réseau tout part au retour de la connexion. Pastille 👥 + nombre de personnes sur l'accueil. « Arrêter le partage sur ce téléphone » ou, pour la personne qui l'a créé, « Supprimer pour tout le monde ».
+- Hors ligne complet (service worker + base IndexedDB).
 - **Compteur anonyme** (projet Firebase `listo-54cd9`, allumé en v0.14.1) : une fois par semaine, la 1re fois qu'on se sert de sa liste, « +1 » sur un total de la semaine (iPhone / Android / autre, nouveau, installé). Aucun numéro, rien sur les listes. Expliqué dans « Confidentialité » en bas de l'accueil. Règles du serveur : `firestore.rules`. Écran « Compteur » réservé au créateur : 5 touchers rapides sur le numéro de version en bas de l'accueil, puis connexion.
 
 ### Spécial Android
@@ -37,36 +38,66 @@ Listes de courses intelligentes, installables sur **Android** et **iPhone**, qui
 
 ## Commandes
 ```bash
-npm install        # installer (une seule fois)
-npm run dev        # lancer en local ; sur le téléphone : http://<ip-du-PC>:5173
-npm test           # tests automatiques
-npm run build      # version finale dans dist/
-npm run preview    # tester la version finale
-npm run icons      # refaire les icônes depuis public/icon.svg
+npm install          # installer (une seule fois)
+npm run dev          # lancer en local ; sur le téléphone : http://<ip-du-PC>:5173
+npm test             # tests automatiques (Vitest, dossier tests/)
+npm run e2e          # essais sur téléphones simulés : iPhone 15, iPhone SE, Pixel 7 (Playwright, dossier e2e/)
+npm run test:regles  # règles de la base Firestore attaquées dans l'émulateur (Java 21 nécessaire)
+npm run test:partage # partage en direct : deux téléphones (Alice et Bob) contre l'émulateur (dossier e2e-partage/)
+npm run build        # version finale dans dist/
+npm run securite     # contrôle de sécurité (secrets, failles des modules, endroits dangereux, CSP) après build
+npm run preview      # tester la version finale
+npm run icons        # refaire les icônes depuis public/icon.svg
 ```
 
 ## En ligne
 👉 **https://ryoths.github.io/Listo/** (GitHub Pages, HTTPS)
 
-Publication automatique : chaque envoi sur `main` lance `.github/workflows/deploy.yml` (tests → construction → mise en ligne). Si un test échoue, rien n'est publié.
+- Chaque demande de fusion est vérifiée par `.github/workflows/verifier.yml` (tests, essais téléphones, règles, partage, build, sécurité).
+- Chaque envoi sur `main` lance `.github/workflows/deploy.yml` (les mêmes vérifications, puis mise en ligne). Si une étape échoue, rien n'est publié.
 
 > L'installation sur le téléphone et le hors ligne demandent **HTTPS**. En local via le Wi-Fi, l'appli marche mais ne s'installe pas.
 
-## Organisation
+## Guide du développeur : par où commencer
+
+### Le principe en une phrase
+Tout vit **dans le téléphone** (base IndexedDB via Dexie) et marche sans internet. Internet ne sert qu'à des options :
+compteur anonyme, compte + sauvegarde, rapports d'erreurs, partage en direct (tous sur Firebase `listo-54cd9`, en appels
+`fetch` directs, **sans** la bibliothèque Firebase), scanner (Open Food Facts) et recettes en ligne (TheMealDB).
+
+### Où est quoi
 ```
 src/
-  db/          base Dexie (db.ts) ; une partie par sujet : lists.ts, items.ts, suggestions.ts,
-               favorites.ts, cards.ts, backup.ts, sharedLists.ts, prices.ts, trips.ts, products.ts, recipes.ts ;
-               outils communs (queue.ts) ; actions.ts = point d'entrée
-  stores/      réglages d'affichage (Zustand, stockage qui ne plante jamais)
-  features/    lists, items, cards, favorites, backup, store-mode (bilan, historique), scan, recipes, received, voice, pwa
-  components/  ErrorBoundary (cloison anti-panne) ; ui/ : boutons, fenêtres, champs, couleurs, choix
-  lib/         rayons, saisie, tri, budget, formats, partage, erreurs, outils téléphone
-  lib/barcode/ code-barres maison : ean13.ts, code128.ts (normes publiques, aucune dépendance)
-  lib/scan/    scanner : codes produits, Open Food Facts, lecteurs (intégré / ZXing)
-  lib/recipes/ recettes : catalogue français, nombre de personnes, TheMealDB (+ traduction, quantités)
-tests/         tests automatiques (Vitest + fausse base IndexedDB)
+  main.tsx       démarrage : filet d'erreurs, écran, puis tâches de fond (chacune isolée par startSafely)
+  App.tsx        accueil OU écran d'une liste, + fenêtres « liste reçue » / « invitation », messages, « Annuler »
+  types.ts       la forme de toutes les données (liste, article, favori, carte…)
+  db/            la base du téléphone : db.ts (tables et versions) ; un fichier par sujet (lists, items, favorites,
+                 cards, backup, prices, trips, products, recipes, sharedLists, liveShare) ; queue.ts = file des
+                 changements à envoyer ; actions.ts = point d'entrée unique pour les écrans
+  features/      un dossier par fonction visible (lists, items, share, received, backup, cards, recipes, scan…)
+  components/    ErrorBoundary (cloison anti-panne) ; ui/ = pièces communes (Button, Sheet, Field, Segmented…)
+  stores/        réglages d'affichage (Zustand)
+  lib/           calculs purs, testés sans écran : rayons, saisie, tri, budget, liens, voix, erreurs…
+    share/       partage en direct : invite (lien), codec (article ⇄ Firestore), api (appels), engine (créer,
+                 rejoindre, synchroniser), live (quand synchroniser), messages (textes)
+    barcode/ scan/ recipes/   code-barres maison, scanner, recettes
+tests/           tests Vitest (fausse base IndexedDB) ; tests/regles/ = attaques des règles Firestore
+e2e/             essais Playwright sur 3 téléphones simulés ; e2e-partage/ = Alice et Bob contre l'émulateur
+firestore.rules  règles de la base en ligne (à coller dans la console Firebase après chaque changement)
 ```
+
+### Le chemin d'une action (exemple : cocher un article)
+1. `features/items/ItemRow.tsx` appelle `toggleItem` (via `db/actions.ts`).
+2. `db/items.ts` change l'article **et** note le changement dans la file `syncQueue` (même transaction : tout ou rien).
+3. L'écran se met à jour tout seul (`useLiveQuery` de Dexie relit la base).
+4. Si la liste est partagée : `lib/share/live.ts` voit le changement, `engine.ts` l'envoie, puis reçoit ceux des autres
+   (`db/liveShare.ts` les applique sans les renvoyer). Sinon le changement est simplement retiré de la file.
+
+### Vérifier l'appli
+- Avant toute modification : `npm test` puis `npm run e2e` (tout doit être vert).
+- Méthode : **le test d'abord** (il échoue), puis le code, puis on range. Détails et règles de construction : `CLAUDE.md`.
+- Une donnée qui vient de l'extérieur (lien, fichier, internet, base en ligne) est **toujours** vérifiée par une
+  fonction `clean…` / `read…` et a un test d'attaque (`tests/securite.test.ts`, `tests/shareLive.test.ts`…).
 
 ## Règles de robustesse
 Voir `CLAUDE.md`. En bref : chaque zone d'écran a sa cloison (`ErrorBoundary`), une action ratée affiche un message,
